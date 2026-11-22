@@ -20,5 +20,5 @@
 - [YYYY-MM-DD]
 
 ---
-*Wick updates this file automatically. You can also edit it directly.*
+*Wick offers to update this file and writes only after you say yes. You can also edit it directly.*
 *Bump the `Updated:` stamp above when you change content — `node tools/wick-freshness-audit.mjs` checks it.*

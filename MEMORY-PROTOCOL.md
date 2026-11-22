@@ -216,7 +216,7 @@ would actually ask about — not as tidy topic labels.
 4. a **local** model (ollama, default `qwen2.5:7b`) answers from those three sources under a grounding prompt ("if they
    do not contain the answer, say so").
 
-No API key, no spend, and nothing leaves the machine.
+No API key and no spend. Nothing leaves the machine unless `OLLAMA_HOST` names a server on another one.
 `node tools/wick-ask.mjs "<question>"` · `--sources` shows what it read · `--dry` is retrieval only.
 
 **Measured end to end, on a real 57-file memory layer**, with 48 questions verified against it before anything ran:
@@ -750,7 +750,7 @@ that depends on a model remembering arithmetic is not a ledger.
 |---|---|
 | `add "<claim>" --p 70 --by 2026-12-01` | appends a pending entry; refuses a missing probability, an impossible date or a duplicate |
 | `due` | lists pending entries whose resolve-by date has passed |
-| `resolve <n> true|false` | computes the Brier score and moves or completes the entry |
+| `resolve @<id> true|false` | computes the Brier score and moves or completes the entry. The @id (shown by `list` and `due`) stays the same when other entries resolve; a plain number `<n>` also works but shifts |
 | `report [--write]` | mean Brier beside two no-skill baselines on the same entries, and hit rate per bucket |
 
 It reads the template's bullet records and the heading records models also write (`## 2026-11-01 — claim` followed

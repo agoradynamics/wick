@@ -595,15 +595,28 @@ Running accuracy metrics across all resolved predictions.
   check('--hook prints nothing at all and exits 0 when nothing is due, when the file is missing, and when it cannot be read',
         [h0, h1, h2].every(r => r.code === 0 && r.out === '' && r.err === ''), [h0, h1, h2].map(r => `exit ${r.code}\n${r.out}${r.err}`).join('\n--\n'));
   const h3 = L(['due', '--hook', '--on', '2026-11-30'], base), hl = h3.out.trimEnd().split('\n');
-  check('--hook names each due claim with its number and ends with one line: ask the person, then run resolve <n> true|false',
-        h3.code === 0 && hl.length === 4 && h3.out.includes('1. "The vendor contract renews before October"') &&
-        h3.out.includes('3. "The release ships in November"') && !h3.out.includes('audit') &&
-        /^Ask the person/.test(hl[3]) && hl[3].includes('`node tools/wick-ledger.mjs resolve <n> true|false`'), h3.out + h3.err);
+  check('--hook names each due claim with its @id and ends with one line: ask the person, then run resolve @<id> true|false',
+        h3.code === 0 && hl.length === 4 && /@[0-9a-f]{4} "The vendor contract renews before October"/.test(h3.out) &&
+        /@[0-9a-f]{4} "The release ships in November"/.test(h3.out) && !h3.out.includes('audit') &&
+        /^Ask the person/.test(hl[3]) && hl[3].includes('`node tools/wick-ledger.mjs resolve @<id> true|false`'), h3.out + h3.err);
   const many = put(path.join(TMP, 'ledger-many'), { 'predictions.md': '# P\n\n## Pending\n\n' + Array.from({ length: 8 }, (_, i) =>
     `- **Date:** 2026-01-0${i + 1}\n- **Claim:** Claim number ${i + 1}\n- **Probability:** 50%\n- **Resolve by:** 2026-02-0${i + 1}\n- **Status:** pending\n`).join('\n') + '\n## Resolved\n' });
   const h4 = L(['due', '--hook', '--on', '2026-03-01'], many), ml = h4.out.trimEnd().split('\n');
   check('--hook with 8 due shows 5 and "and 3 more", in 8 lines (the limit is 12)',
-        h4.code === 0 && ml.length === 8 && ml.filter(l => /^\s+\d+\. "/.test(l)).length === 5 && ml[6].trim() === 'and 3 more', h4.out);
+        h4.code === 0 && ml.length === 8 && ml.filter(l => /^\s+@[0-9a-f]{4,12} "/.test(l)).length === 5 && ml[6].trim() === 'and 3 more', h4.out);
+  // The bug the ids fix (2026-11-18): numbers come from the list as it is now, so "resolve 2" right after "resolve 1"
+  // reaches what was #3. An @id names the same entry before and after.
+  const ids = put(path.join(TMP, 'ledger-ids'), { 'predictions.md': '# P\n\n## Pending\n\n' + ['A', 'B', 'C'].map((c, i) =>
+    `- **Date:** 2026-01-0${i + 1}\n- **Claim:** Claim ${c}\n- **Probability:** 50%\n- **Resolve by:** 2026-02-01\n- **Status:** pending\n`).join('\n') + '\n## Resolved\n' });
+  const idOf = (c) => json(L(['list', '--json'], ids))?.pending.find(e => e.claim === `Claim ${c}`)?.id;
+  const idB = idOf('B'), idB2 = (L(['resolve', '1', 'true', '--on', '2026-02-02'], ids), idOf('B'));
+  const rbId = L(['resolve', `@${idB}`, 'false', '--on', '2026-02-02'], ids);
+  const after = json(L(['list', '--json'], ids));
+  check('an @id names the same entry after another entry is resolved, and resolve @id reaches it (numbers shift, ids do not)',
+        !!idB && idB === idB2 && rbId.code === 0 && after?.resolved.some(e => e.claim === 'Claim B' && e.outcome === false) &&
+        after?.pending.length === 1 && after.pending[0].claim === 'Claim C', `${idB} ${idB2}\n${rbId.out}${rbId.err}`);
+  const rx = L(['resolve', '@ffff', 'true'], ids);
+  check('resolve @id with an id no entry has exits 1 and writes nothing', rx.code === 1 && /no entry with id @ffff/.test(rx.err), rx.out + rx.err);
   const dm = L(['due'], path.join(TMP, 'no-such-ledger')), lm = L(['list'], path.join(TMP, 'no-such-ledger'));
   check('a missing ledger is UNREACHABLE, never "nothing due": due still exits 0 and says it could not check; list exits 2',
         dm.code === 0 && !/nothing is due/.test(dm.out) && /UNREACHABLE/.test(dm.err) && lm.code === 2 && /UNREACHABLE/.test(lm.err), dm.out + dm.err + lm.err);

@@ -34,6 +34,7 @@
 // The ledger is memory/predictions.md. --file <path> names another; WICK_MEMORY=<dir> points at another layer.
 
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,7 +49,7 @@ const usage =
   `usage: ${TOOL} list [--json]\n` +
   `       ${TOOL} add "<claim>" --p <prob> --by <YYYY-MM-DD> [--why "<one line>"] [--date <YYYY-MM-DD>]\n` +
   `       ${TOOL} due [--on <YYYY-MM-DD>] [--json] [--hook]\n` +
-  `       ${TOOL} resolve <n | unique claim substring> <true|false> [--lesson "<text>"] [--on <YYYY-MM-DD>]\n` +
+  `       ${TOOL} resolve <@id | n | unique claim substring> <true|false> [--lesson "<text>"] [--on <YYYY-MM-DD>]\n` +
   `       ${TOOL} report [--json] [--write]\n` +
   '       --file <path>   the ledger to use (default: memory/predictions.md; WICK_MEMORY=<dir> moves the layer)\n' +
   '       <prob> is 70, 70% or 0.7. Numbers come from list; an all-digit target is always read as a number.';
@@ -265,6 +266,18 @@ function parse(src) {
   junk.sort((a, b) => a.start - b.start);
   const pending = entries.filter(e => e.state === 'pending'), resolved = entries.filter(e => e.state === 'resolved');
   [...pending, ...resolved].forEach((e, i) => { e.n = i + 1; });      // file order, pending first: what `resolve` takes
+  // A stable id from the entry's date and claim. Unlike n it does not move when another entry is resolved (2026-11-18:
+  // resolving "2" right after "1" hit the wrong prediction, because "2" had become what was "3"). Four hex digits,
+  // lengthened only where two entries would share them.
+  const hashOf = (e) => createHash('sha1').update(`${e.date}|${fold(e.claim)}`).digest('hex');
+  for (const e of entries) e.id = hashOf(e).slice(0, 4);
+  for (let len = 6; len <= 12; len += 2) {
+    const seen = new Map();
+    for (const e of entries) seen.set(e.id, (seen.get(e.id) || 0) + 1);
+    const dup = entries.filter((e) => seen.get(e.id) > 1);
+    if (!dup.length) break;
+    for (const e of dup) e.id = hashOf(e).slice(0, len);
+  }
   return { raw, lines, inert, cr: src.includes('\r\n') ? '\r' : '', entries, pending, resolved, junk, zones };
 }
 
@@ -304,7 +317,7 @@ const unread = (P) => {
   return `${n} block${n === 1 ? '' : 's'} could not be read (line${n === 1 ? '' : 's'} ${at})`;
 };
 const view = (e) => ({
-  n: e.n, state: e.state, shape: e.shape, line: e.line, date: e.date, claim: e.claim, probability: e.pct,
+  n: e.n, id: e.id, state: e.state, shape: e.shape, line: e.line, date: e.date, claim: e.claim, probability: e.pct,
   resolveBy: e.by, ...(e.reasoning ? { reasoning: e.reasoning } : {}),
   ...(e.state === 'resolved' ? { outcome: e.outcome, brier: +e.brier.toFixed(4), ...(e.resolvedOn ? { resolved: e.resolvedOn } : {}),
                                  ...(e.lesson ? { lesson: e.lesson } : {}) } : {}),
@@ -368,10 +381,10 @@ function list() {
   }
   console.log(`wick-ledger list — ${shown(FILE)}`);
   console.log(`  Pending (${P.pending.length})`);
-  for (const e of P.pending) console.log(`    ${e.n}. [${e.date}] ${e.pct}%  by ${e.by}  ${e.claim}`);
+  for (const e of P.pending) console.log(`    ${e.n}. @${e.id} [${e.date}] ${e.pct}%  by ${e.by}  ${e.claim}`);
   if (!P.pending.length) console.log('    (none)');
   console.log(`  Resolved (${P.resolved.length})`);
-  for (const e of P.resolved) console.log(`    ${e.n}. [${e.date}] ${e.pct}%  ${e.outcome}  Brier ${e.brier.toFixed(4)}  ${e.claim}`);
+  for (const e of P.resolved) console.log(`    ${e.n}. @${e.id} [${e.date}] ${e.pct}%  ${e.outcome}  Brier ${e.brier.toFixed(4)}  ${e.claim}`);
   if (!P.resolved.length) console.log('    (none)');
   if (P.junk.length) {
     console.log(`  ${unread(P)}. Left exactly as written; fix by hand, or log again with add.`);
@@ -415,7 +428,7 @@ function add() {
   const neu = left && left.length === 1 ? left[0] : null;
   if (!neu || neu.shape !== 'A' || neu.state !== 'pending' || neu.claim !== claim || neu.date !== date || neu.pct !== pct || neu.by !== by) no(UNREADBACK);
   const note = save(raw);
-  console.log(`wick-ledger add\n  logged    #${neu.n}  [${date}] ${pct}% by ${by}  ${claim}${made}${note}`);
+  console.log(`wick-ledger add\n  logged    #${neu.n} @${neu.id}  [${date}] ${pct}% by ${by}  ${claim}${made}${note}`);
 }
 
 // ─── due ─────────────────────────────────────────────────────────────────────
@@ -432,14 +445,14 @@ function due() {
     return;
   }
   const hits = P.pending.filter(e => e.by <= on).sort((a, b) => a.by.localeCompare(b.by) || a.n - b.n);
-  const run = `${TOOL} resolve <n> true|false${given['--file'] ? ` --file "${given['--file']}"` : ''}`;
+  const run = `${TOOL} resolve @<id> true|false${given['--file'] ? ` --file "${given['--file']}"` : ''}`;
   if (HOOK) {
     if (!hits.length) return;
     const out = [`wick-ledger: ${hits.length} prediction${hits.length === 1 ? ' has' : 's have'} reached ${hits.length === 1 ? 'its' : 'their'} resolve-by date (on or before ${on}):`];
-    for (const e of hits.slice(0, 5)) out.push(`  ${e.n}. "${short(e.claim, 100)}" (${e.pct}%, due ${e.by})`);
+    for (const e of hits.slice(0, 5)) out.push(`  @${e.id} "${short(e.claim, 100)}" (${e.pct}%, due ${e.by})`);
     if (hits.length > 5) out.push(`  and ${hits.length - 5} more`);
     if (P.junk.length) out.push(`  ${unread(P)}`);
-    out.push(`Ask the person what happened, never guess, then run \`${run}\` (highest number first: the numbers shift after each resolve).`);
+    out.push(`Ask the person what happened, never guess, then run \`${run}\` for each (an @id stays the same after other entries resolve).`);
     console.log(out.join('\n'));
     return;
   }
@@ -448,10 +461,10 @@ function due() {
     return;
   }
   console.log(`wick-ledger due — resolve-by on or before ${on}   (${shown(FILE)})`);
-  for (const e of hits) console.log(`  ${e.n}. [by ${e.by}] ${e.pct}%  ${e.claim}`);
+  for (const e of hits) console.log(`  ${e.n}. @${e.id} [by ${e.by}] ${e.pct}%  ${e.claim}`);
   if (hits.length) {
     console.log(`  ${hits.length} of ${P.pending.length} pending ${hits.length === 1 ? 'is' : 'are'} due. Ask the person what happened, then: ${run}`);
-    console.log('  Resolve the highest number first: the numbers shift after each resolve.');
+    console.log('  Resolve by @id: it stays the same after other entries resolve. A number shifts.');
   } else {
     const next = P.pending.map(e => e.by).sort()[0];
     console.log(`  nothing is due (${P.pending.length} pending${next ? `; the next resolve-by date is ${next}` : ''})`);
@@ -469,7 +482,10 @@ function resolve() {
   if (!isDate(on)) no(`--on "${on}" is not a real calendar date (YYYY-MM-DD).`);
   const P = must();
   let e;
-  if (/^\d+$/.test(target)) {
+  if (/^@[0-9a-f]{4,12}$/i.test(target)) {
+    e = P.entries.find(x => x.id === target.slice(1).toLowerCase());
+    if (!e) no(`there is no entry with id ${target}. Ids come from: ${TOOL} list.`);
+  } else if (/^\d+$/.test(target)) {
     e = P.entries.find(x => x.n === Number(target));
     if (!e) no(`there is no entry numbered ${target} (the ledger has ${P.entries.length}). Numbers come from: ${TOOL} list.`);
   } else {
@@ -534,7 +550,7 @@ function resolve() {
   console.log('wick-ledger resolve');
   console.log(`  resolved  [${e.date}] ${e.pct}% -> ${word}   Brier ${brier}   ${e.claim}${made}`);
   console.log(`  on        ${on}${e.shape === 'A' ? '; moved from Pending to Resolved' : '; Status, Outcome and Brier filled in place'}${note}`);
-  console.log(`  The numbers have shifted: run list or due again before the next resolve. Stats: ${TOOL} report`);
+  console.log(`  Numbers have shifted; @ids have not. Stats: ${TOOL} report`);
 }
 
 // ─── report ──────────────────────────────────────────────────────────────────

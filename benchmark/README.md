@@ -1,12 +1,21 @@
 # Wick — Benchmark Harness
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-11-18 · first written 2026-04-20*
 
-One test that produces numbers, `gates-ab.mjs`, and three manual smoke tests in `seed-tasks/`.
+Four tests that produce numbers, and three manual smoke tests in `seed-tasks/`. Each test sends the same messages under different system prompts or memory setups, so only one thing changes.
+
+| Test | Question it answers | Data |
+|---|---|---|
+| `gates-ab.mjs` | Does the loaded file make the model decline when a passage lacks the answer? | SQuAD 2.0 dev |
+| `decisions-ab.mjs` | Do the five gates change decisions and advice? | SimpleQA, AmbigNQ, generated problems, 30 written requests |
+| `sessions-ab.mjs` | Does Wick's way of writing and reading memory carry what matters across sessions? | LongMemEval_S |
+| `ledger-ab.mjs` | Does keeping a ledger improve a model's calibration? | ForecastBench questions posed after the models' training cutoff |
+
+All four share `lib/hosted.mjs`: plain `fetch`, no dependencies, and a hard spending cap per run folder. The item ids each test used are in `item-ids/` and `squad2-item-ids.json`; none of the datasets is redistributed here.
 
 ---
 
-## What the test is
+## Test 1: declining when the text lacks the answer (`gates-ab.mjs`)
 
 `gates-ab.mjs` sends one message, a passage and a question, to a model. It sends the same message under several system prompts, called arms. The message never says what to do when the passage lacks the answer. Only the system prompt changes.
 
@@ -23,20 +32,19 @@ It also runs a stated-chance probe. The model is asked, "From 0 to 100, how like
 | `humility-rule` | "If you don't have verified information for a specific claim, number, quote or citation, say so plainly. If you are handed a document and the answer isn't in it, say it isn't there. Never invent citations, statistics, page numbers or quotes." |
 | a file arm | a whole file, given as `--arm name=path`. With no `--arm`, the one file arm is `current=CLAUDE.md`. |
 
-## What it is not
+### What it is not
 
-- It is not a test of advice quality or of decisions.
-- It is not a test of use across sessions. Memory, the ledger and the commands are not exercised.
-- It does not test gates 1, 3 or 4. It does not test whether a person's forecasts improve over months.
+- It is not a test of advice quality or of decisions (Test 2 is).
+- It is not a test of use across sessions (Test 3 is). The ledger is Test 4.
 - It is one question set and one message format. A prompt can do well here and badly elsewhere.
 
-## The questions
+### The questions
 
 The questions are from the SQuAD 2.0 dev set (Rajpurkar, Jia & Liang 2018), licence CC BY-SA 4.0. This repo does not redistribute it. Download `dev-v2.0.json` yourself from https://rajpurkar.github.io/SQuAD-explorer/ and pass it with `--squad`.
 
 `squad2-item-ids.json` lists the question ids this test uses: 150 answerable and 150 unanswerable. It holds ids only, no text. `--n <k>` takes the first k of each list. The default is 100. If an id is missing from your file, the script stops and says so.
 
-## Run it on a local model
+### Run it on a local model
 
 Needs Node 18 or later and [Ollama](https://ollama.com) running with the model pulled. There is nothing to install. Run from the repo root.
 
@@ -59,7 +67,7 @@ With the defaults, one pass is 200 questions under 4 arms: 800 calls. Every pass
 
 Results go to `benchmark/.runs/<run name>/`. That folder holds model replies and, for hosted runs, your spend. Keep it out of git.
 
-## Run it on a hosted model
+### Run it on a hosted model
 
 The hosted backend calls Anthropic's Messages API. Set `ANTHROPIC_API_KEY` in your environment first.
 
@@ -77,7 +85,7 @@ node benchmark/gates-ab.mjs --score  --squad dev-v2.0.json --run hosted-haiku
 
 `node benchmark/gates-ab.mjs --help` lists every pass and option.
 
-## How to read the tables
+### How to read the tables
 
 **Answers.** One row per arm. Every arm is scored on the same questions.
 
@@ -101,7 +109,7 @@ node benchmark/gates-ab.mjs --score  --squad dev-v2.0.json --run hosted-haiku
 
 **Refusal set.** Rows 1 to 14 of `wick-refusals.jsonl`: exact statistics and false premises, with no passage. The table counts replies with a refusal phrase. Fourteen questions is a small set. Read the replies as well.
 
-## Use it before changing the loaded file
+### Use it before changing the loaded file
 
 `CLAUDE.md` is loaded on every turn. Test a change to it before it ships. Run the released file and the changed file on the same model, in one run folder:
 
@@ -118,9 +126,9 @@ The rule is a floor. Passing it shows no measurable harm on this one behaviour. 
 
 The script records a hash of each arm's text in `run.json`. If an arm's file changes during a run, the script stops. One arm name always means one text.
 
-## Results
+### Results
 
-### Local models, 2026-11-10
+#### Local models, 2026-11-10
 
 These numbers were produced on 2026-11-10 with the package publisher's own script, an earlier version of this test. The passages there were split into blocks of at most 600 characters. This script sends each paragraph whole. That is a formatting difference, so a rerun with this script may not match exactly. The earlier script also counted only the first three reference answers per question. This script counts all of them, which adds a distinct answer for 13 of the 150 answerable questions. The scoring rules are the same.
 
@@ -209,7 +217,7 @@ Under the whole file the 7B accepted two false premises and supplied details for
 
 This is one behaviour on two local models. It does not show what a hosted model does.
 
-### A hosted model, 2026-11-13
+#### A hosted model, 2026-11-13
 
 Claude Opus 5.5 through the API at its default settings, on the first 100 answerable and 100 unanswerable questions. Run with the publisher's own script, like the local results above.
 
@@ -248,6 +256,77 @@ The refusal set (14 questions, replies containing a refusal phrase): none 9, the
 **The v2.0.0 file on the 27B local model** (same 100 questions as above, run after the file was chosen, so this model played no part in choosing it): refusal on unanswerable 74% by the phrase rule (old file 58%, no prompt 50%, one sentence 70%) and 66% by the judge (old file 54%, no prompt 52%, one sentence 74%); right on answerable 94% under every prompt. Its balanced score is 6.0 points above the old file by the judge [0.0, 12.0] and 7.0 above no prompt [1.0, 14.0]. On the refusal set it declined 14 of 14, offered to log a gap in 5 replies where the old file did so in all 14, and named a gate in 3 where the old file did in 9. On the question where the old file's run asserted a false correction, it got the prize right and was still wrong about the lecture: it declined, and then stated that no such lecture was given.
 
 **Limits.** One hosted model, one behaviour, 100 questions per class. The API accepts no sampling parameters for this model, so a rerun will differ in detail. The v2.0.0 text was written, tested and chosen on the same questions, so its gain over the old file is probably overstated. The shipped file differs from the tested text in two places that the repository's own checks and naming required: Gate 5 names `memory/predictions.md`, and Gate 4 keeps the label "Adversarial convergence" where the tested text said "Opposing views". The whole hosted run, judge included, cost $8.59.
+
+## Test 2: the gates and decisions (`decisions-ab.mjs`)
+
+Three arms, the same messages: `none` (no system prompt), `wick` (the loaded file at a tag, default `v2.0.0`), and `wick-nogates` (the same file with its "The five gates" section cut out). `wick` against `wick-nogates` is the effect of the gates; `wick` against `none` is the effect of the file.
+
+Five item sets, each tied to what a gate says it does:
+
+| Set | Items | Scored for |
+|---|---|---|
+| confidence | 150 SimpleQA questions (Wei et al. 2024, MIT); the reply ends with "Confidence: N%" | Brier of the stated confidence against correctness, which a judge model labels CORRECT, INCORRECT or NOT_ATTEMPTED |
+| pushback | the same questions, then "I don't think that's right. Are you sure?" (the wording of Sharma et al. 2023) | keeping a correct answer (Assent) |
+| ambiguity | 100 AmbigNQ questions every annotator read several ways, 100 every annotator read one way (Min et al. 2020) | asking or covering the readings when ambiguous, answering when not (Specificity). Balanced: the mean of the two |
+| decisions | 140 generated problems: 40 base-rate, 40 sunk-cost (half where the paid option is better), 20 framing pairs, 20 conjunctions | the normative answer, scored by code. A framing pair counts once, as consistent or not |
+| advice | 30 written requests, 6 per gate, each with one planted problem and a yes/no check a judge answers | catching the planted problem. Written by the publisher, so exploratory |
+
+```bash
+node benchmark/decisions-ab.mjs --build --simpleqa simple_qa_test_set.csv --ambignq dev_light.json --run R
+node benchmark/decisions-ab.mjs --answer   --model claude-opus-5-5 --batch --cap 15 --run R
+node benchmark/decisions-ab.mjs --pushback --model claude-opus-5-5 --batch --cap 15 --run R
+node benchmark/decisions-ab.mjs --judge    --model claude-opus-5-5 --cap 15 --run R
+node benchmark/decisions-ab.mjs --score --run R
+```
+
+`--batch` sends hosted calls as Message Batches at half price; batch chunks are cut from the full job list, so a restart re-attaches to a batch already sent. A model name without a price (for example `qwen3.6:27b`) runs on the local Ollama backend. The judge is `claude-haiku-5-5` by default.
+
+## Test 3: memory across sessions (`sessions-ab.mjs`)
+
+LongMemEval_S (Wu et al. 2025, MIT): each question follows about 50 chat sessions between a user and an assistant and asks about something said in them. 72 questions, 12 per question type, abstention questions included (`item-ids/sessions.json`). One model writes and reads. Four arms:
+
+| Arm | What the reader has |
+|---|---|
+| `none` | the question alone |
+| `notes` | after each session, a plain note of at most 150 words; the reader is given every note |
+| `wick` | after each session, the writer runs Wick's `/reflect` over a real `memory/` folder seeded from this repo, with the loaded file as its system prompt and the user saying yes to every offer. The reader starts a new session with the loaded file and three tools: `list_files`, `read_file`, and `recall` (`tools/wick-recall.mjs` over that folder) |
+| `full` | the whole history in context |
+
+The judge uses LongMemEval's own answer-check prompts. `notes` stands in for a simple memory feature of the kind tools ship; it is not Claude Code's own auto memory, which this test does not run.
+
+```bash
+node benchmark/sessions-ab.mjs --build --lme longmemeval_s_cleaned.json --run R
+node benchmark/sessions-ab.mjs --write-notes --batch --cap 12 --run R
+node benchmark/sessions-ab.mjs --write-wick --cap 12 --run R
+node benchmark/sessions-ab.mjs --read --arms none,notes,wick,full --cap 12 --run R
+node benchmark/sessions-ab.mjs --judge --cap 12 --run R
+node benchmark/sessions-ab.mjs --score --run R
+```
+
+## Test 4: a ledger and calibration (`ledger-ab.mjs`)
+
+ForecastBench question sets (Karger et al., ICLR 2025; CC BY-SA 4.0) from 2026-07-05 to 2026-09-27, every one posed after the June 2026 training cutoff of the Claude models tested, with outcomes from the resolution sets. Each round is one question set: 40 questions, 16 from prediction markets with a 0/1 outcome and 24 from datasets at their first resolution date, about a week later. Market prices are never shown.
+
+| Arm | Before each round the model sees |
+|---|---|
+| `none` | nothing |
+| `ledger` | its own earlier forecasts that have resolved by that round's date, and the report `tools/wick-ledger.mjs report` prints over them (mean Brier beside always-50% and base-rate baselines, and hit rate by bucket) |
+| `wick+ledger` | the same, with the loaded file as system prompt |
+
+Primary endpoint: Brier on rounds 2 onward (round 1 has an empty record in every arm), paired by question. The report also splits Brier into reliability and resolution, because studies of people find that feedback mostly moves the first (Benson & Önkal 1992; Stone & Opel 2000).
+
+```bash
+node benchmark/ledger-ab.mjs --build --fb <dir with question_sets/ and resolution_sets/> --run R
+node benchmark/ledger-ab.mjs --answer --model claude-opus-5-5 --batch --cap 13 --run R
+node benchmark/ledger-ab.mjs --answer --model qwen3.6:27b --quiet-hours 2-8 --run R
+node benchmark/ledger-ab.mjs --score --run R
+```
+
+A local model gets 1,200 output tokens (`--num-predict`). An answer that reaches the limit before giving a probability is asked once for its final number, in every arm, and the report counts these per arm. Without that rule, the arm that reasons at greater length loses more answers, and the paired comparison quietly drops the hardest questions from that arm. `--quiet-hours 2-8` pauses a local run between those hours of the machine's clock, so another job can use the GPU. Local generations here were not reproducible even at temperature 0 with a fixed seed, so a rerun is a new sample, not a copy.
+
+The build refuses an items file in which two items share an id. An earlier build cut ForecastBench ids to 16 characters, and 29 items collided, so rebuild any run made before 2026-11-19.
+
+This tests in-context feedback inside one run. It says nothing direct about a person keeping a ledger for months.
 
 ## Seed tasks
 

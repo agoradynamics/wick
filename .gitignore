@@ -54,14 +54,15 @@ build/
 # The `memory/` folder ships with empty templates. Over time it fills
 # with YOUR accumulated context (decisions, predictions, domain
 # knowledge, etc.). If you fork this repo PRIVATELY, committing your
-# memory is fine. If you fork it PUBLICLY, you probably want to add:
+# memory is fine. If you fork it PUBLICLY, add
 #
 #     memory/
-#     !memory/*.md     # keep the templates
-#     !memory/README.md
 #
-# to YOUR .gitignore (this .gitignore intentionally doesn't exclude
-# memory/ by default — the shipped templates need to be visible).
+# to YOUR .gitignore and keep your memory in a private repo. Do not
+# add a "!memory/*.md" exception to keep the templates: once you use
+# Wick, those files ARE your memory, so it would publish all of it.
+# (This .gitignore doesn't exclude memory/ because the shipped
+# templates need to be visible in this repo.)
 #
 # Always run `tools/wick-scrub.mjs memory/` before pushing any
 # Wick-powered project publicly. See `WICK-INTEGRATION.md` §11 for

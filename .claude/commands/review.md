@@ -7,13 +7,13 @@ description: Review pending predictions and resolve any past their date
 Review predictions with the ledger program:
 
     node tools/wick-ledger.mjs due       # what is past its resolve-by date
-    node tools/wick-ledger.mjs list      # everything, numbered
+    node tools/wick-ledger.mjs list      # everything, each with an @id
 
 For each prediction that is due, ask the person what happened. Don't decide the outcome yourself. Then:
 
-    node tools/wick-ledger.mjs resolve <number> true|false --lesson "<what was learned>"
+    node tools/wick-ledger.mjs resolve @<id> true|false --lesson "<what was learned>"
 
-Resolve the highest number first, because the numbers shift after each resolve. When you are done:
+Use the @id, not the number: an @id stays the same when other predictions are resolved, and a number shifts. When you are done:
 
     node tools/wick-ledger.mjs report --write
 

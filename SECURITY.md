@@ -39,7 +39,7 @@ If you maintain a fork or downstream package, edit [`.wick-blocklist.json`](.wic
 
 By design, Wick keeps your memory **on your computer**, in the `memory/` folder of whatever project you're using it in. That folder is plain markdown — readable, editable, deletable by you at any time.
 
-Wick does not phone home. There is no telemetry, no analytics, no auto-upload. The only network traffic that leaves your machine is whatever your AI runtime (Claude API, Cursor, Ollama, etc.) sends — Wick itself adds no outbound calls.
+Wick does not phone home. There is no telemetry, no analytics, no auto-upload. The only network traffic that leaves your machine is whatever your AI runtime (Claude API, Cursor, Ollama, etc.) sends — Wick itself adds no outbound calls. Two exceptions you control: `tools/wick-ask.mjs` sends memory excerpts to the Ollama server named by `OLLAMA_HOST` (by default on this machine), and the scripts in `benchmark/` call the model API you point them at.
 
 If you discover otherwise — e.g. a packaged version of Wick that includes telemetry — please report it as a security issue. That would be a bug, not a feature.
 

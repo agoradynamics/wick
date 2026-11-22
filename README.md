@@ -3,7 +3,7 @@
 *Updated: 2026-11-13 · first written 2026-04-20*
 ### Drop-In Thinking Partner for Claude Code
 
-*Named for the wick that carries the flame. Without it, the wax is just wax. Wick turns a language model into a persistent thinking partner with memory, frameworks, and character.*
+*Named for the wick that carries the flame. Wick gives a language model a memory folder, a framework library, a scored prediction ledger, and rules for using them.*
 
 **By Agora Dynamics LLC** | [agoradynamics.dev](https://agoradynamics.dev)
 
@@ -13,31 +13,30 @@
 
 **What Wick is, in plain English:**
 
-Wick is an AI thinking partner that **remembers you across conversations.**
+Wick is an instruction file and a **memory folder** for an AI assistant.
 
-Most AI chats forget everything when you close the tab. Every new conversation starts from zero — the AI doesn't know who you are, what you're working on, what you decided last week, or what you've taught it. You type the same context again and again.
-
-Wick is different. Wick keeps a small **`memory/` folder** on your computer — a set of plain markdown files that store what she's learned about you. Who you are. What you're building. Decisions you've made and why. Predictions you've logged. Corrections you've given her. Over time, these files grow. Sessions compound. Session 30 with Wick is meaningfully better than session 1, because she actually remembers you.
+Most AI chats start each conversation from zero. Wick gives the model a small `memory/` folder of plain markdown files on your computer, and rules for using it: who you are, what you're working on, decisions and why they were made, predictions you've logged, corrections you've given. At the end of a session the model offers to save what was learned, and saves only what you agree to. In the next session it reads the index and opens the files the question needs.
 
 **What you get:**
-- An AI that knows your field and your preferences within a few sessions
-- A decision log that helps you see why past choices were made
+- A memory folder you can read, edit, delete, or move between tools
+- A decision log with the reasons behind each choice
 - A prediction ledger that a program scores, beside no-skill baselines, so you can see whether your confidence is earned
-- A framework library for thinking clearly under pressure (philosophy, decision science, forecasting, research methods)
-- All plaintext files on your disk — you own the data, you can read it, edit it, delete it, or move it between tools
+- A framework library to read from when a question calls for it (philosophy, decision science, forecasting, research methods)
+- Plain text throughout: no database, no account
+
+Whether this makes answers better is a separate question, and the measured answers are below.
 
 **What Wick is NOT:**
 - A chatbot that does your thinking for you — she's a partner, not an oracle
 - A subscription service — there's nothing to pay for; she's free, open source, MIT-licensed
 - A vendor-locked product — she is plain files. Claude Code is the main target, and tools that read `AGENTS.md` or take a pasted system prompt can run her too (see Portability for what each one reads)
-- A privacy risk — nothing phones home, nothing leaves your computer, no analytics, no telemetry
+- A service — Wick's own tools make no network calls and collect nothing. The model you run her on is another matter: a hosted model's provider sees what the model reads, memory files included, as with any chat
 
 **Who Wick is for:**
-- Anyone doing **decisions that matter** — founders, product managers, researchers, writers, investors, strategists, engineers
-- People who want an AI that **improves with use**, not one that starts from scratch every morning
-- Developers who want a thinking partner inside their IDE without giving up control of their data
+- People who want an assistant that keeps a written record of their work, decisions and forecasts
+- Developers who want that record as files in their own project, under their own version control
 
-If that sounds useful, the three install modes below get you running in about five minutes.
+The install modes are below.
 
 ---
 
@@ -69,27 +68,27 @@ Then pick one of the three install modes:
 
 ```bash
 cp -r wick/* my-project/
+cp -r wick/.claude my-project/
 cd my-project && claude
 ```
 
-Claude reads `CLAUDE.md` at startup and **becomes** Wick. Full personality, all commands, memory system active.
+The second line matters: `cp -r wick/*` skips folders whose names start with a dot, and the commands, skills and subagent live in `.claude/`. Claude Code reads `CLAUDE.md` at startup, so the rules, the commands and the memory folder are all in place.
 
 ### Mode B: Personality Layer (existing project with your own CLAUDE.md)
 
 **Don't overwrite your CLAUDE.md.** Use the safe-install file:
 
 ```bash
-cp wick/WICK.md my-project/
-cp wick/KNOWLEDGE.md my-project/
-cp wick/GROWING-WICK.md my-project/
-cp -r wick/memory my-project/
+cp wick/WICK.md wick/KNOWLEDGE.md wick/MEMORY-PROTOCOL.md my-project/
+cp -r wick/memory wick/tools my-project/
+mkdir -p my-project/.claude && cp -r wick/.claude/commands my-project/.claude/
 
 # Add one line to YOUR existing CLAUDE.md:
 echo "" >> my-project/CLAUDE.md
 echo "Read and follow the instructions in WICK.md as your personality and operating system." >> my-project/CLAUDE.md
 ```
 
-Your rules + Wick's frameworks, loaded together at startup.
+`WICK.md` points to the memory folder, the ledger and recall programs in `tools/`, the commands and `MEMORY-PROTOCOL.md`, so all of them are copied. Your rules and Wick's are then read together at startup.
 
 ### Mode C: Specialist Sub-Agent (invoke Wick on-demand)
 
@@ -107,7 +106,7 @@ Now in any Claude Code session, invoke Wick with:
 Task(subagent_type: "wick", prompt: "analyze this decision using your 5 gates: [your question]")
 ```
 
-Wick runs in a fresh sub-agent context with her frameworks loaded, returns an answer, and you're back to your primary agent. Perfect for when you want Wick's analytical depth without ceding your whole session.
+Wick runs in a fresh sub-agent context, returns an answer, and you're back to your primary agent. The subagent is told not to write to memory; the main session decides what to save.
 
 ### Mode D: Claude Code plugin (first cut)
 
@@ -146,26 +145,24 @@ What each tool reads on its own. Rows marked *checked* were read in that tool's 
 | **Chat interfaces and APIs** | Paste `WICK.md` as the system prompt. There is no file memory unless you paste that too. |
 | **Local models (Ollama, LM Studio)** | Paste `WICK.md` as the system prompt. It is about 1,300 tokens on a Qwen tokenizer and fits a 4,096-token window. Small models follow it less reliably than large ones: see `benchmark/README.md`. |
 
-Through v1.9.1 this section claimed more than we had checked, including that the full file "works with any local model". At Ollama's default settings that file was cut to about 2,000 of its 5,700 tokens, and the gates, which were at the top, were lost. The v2.0.0 file fits.
+Through v1.9.1 this section claimed more than we had checked, including that the full file "works with any local model". At Ollama's default 4,096-token window that file (about 5,800 Qwen tokens) did not fit and was cut. The v2.0.0 file fits.
 
 ---
 
 ## Compared to…
 
-A lot of "agent packages" have shipped in the last year. Honest positioning — what Wick is, what it isn't, and what to use instead if Wick isn't the right fit.
+Many packages now give away personas, markdown memory and thinking skills, and Claude Code ships file memory of its own: an index file it loads at startup and topic files it reads when needed. What is less common here is a prediction ledger scored by a program, and the habit of measuring the package's own claims. The fair comparison for Wick's memory is the memory your tool already has, not no memory at all.
 
-| Package | What it does well | Where it differs from Wick |
-|---|---|---|
-| **[affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)** | Confidence-scored "instincts" + skill evolution + security linting for Claude Code configs. Big, comprehensive harness. | **Credit:** Wick's instinct pattern is ported from here — see `memory/instincts/README.md`. Wick is smaller, framework-library-centered, calibration-ledger focused, and cross-runtime by default. affaan-m is Claude-Code-native; Wick is runtime-agnostic via AGENTS.md. |
-| **[mattpocock/skills](https://github.com/mattpocock/skills)** | 21 sharp developer skills (grill-me, to-prd, tdd, triage-issue, etc.) from a trusted TypeScript educator. | **Credit:** Wick's one-question-at-a-time + propose-your-own-answer patterns come from Pocock's `grill-me`. mattpocock/skills is a skill library; Wick is a personality + memory + framework-library + skill bundle. They compose well — install both. |
-| **Cursor `.cursorrules` / rules** | Deep integration with Cursor IDE. Great if you're all-in on Cursor. | Vendor-locked. Switch IDEs and your rules + accumulated context stay in Cursor. Wick is plaintext markdown — your `memory/` folder moves with you to any runtime. |
-| **OpenAI Custom GPTs** | Polished UX for building a named GPT. Discoverable in the GPT Store. | Hostage to OpenAI. Can't run on Claude, Gemini, or local Ollama. No memory export. Wick's premise is the opposite: own your context, run it anywhere. |
-| **Claude Projects** | Persistent context inside claude.ai. Good for non-technical users. | Lives inside claude.ai. No file export, no version control, no cross-tool reuse. Wick is Git-trackable and runtime-portable. |
-| **[Nous Research Hermes](https://hermes-agent.nousresearch.com/)** | Server-side autonomous agent across Telegram/Discord/Slack/Signal/Email. Scheduled runs, sandboxed execution, multi-channel. | Different category entirely. Hermes is infrastructure (an agent that *executes* across messaging channels). Wick is a personality (a thinking partner that *reasons* across IDE chats). They're not competitive — you can use both. |
-| **Anthropic's [anthropics/skills](https://github.com/anthropics/skills)** | Canonical SKILL.md spec + official skills like `skill-creator`, `mcp-builder`, document skills (PDF/DOCX/XLSX/PPTX). | Wick's skills are spec-compliant per agentskills.io (the same spec anthropic/skills uses). Wick adds a personality layer and memory architecture on top of the skills pattern. |
-| **AGENTS.md-only packages** | Works with 60k+ repos across Codex/Aider/Cursor/Zed/JetBrains/Warp/Gemini CLI/Windsurf/goose. | Wick ships its own `AGENTS.md` for these runtimes. If you only need cross-tool instructions and don't want the framework library or memory system, an `AGENTS.md`-only pack is simpler. |
+Credits, and how they relate:
 
-**Bottom line:** personas, markdown memory and thinking skills are things many larger projects now give away, and Claude Code ships file memory of its own. What is less common here is a prediction ledger scored by a program, and a habit of measuring the package's own claims. If you want a pure skill library, a Claude-Code-specific harness, or a vendor-managed persona, there are better fits above.
+| Project | Relation to Wick |
+|---|---|
+| **[affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)** | Wick's instinct pattern is ported from here (see `memory/instincts/README.md`). It is a larger harness for Claude Code; Wick is smaller and centred on memory, frameworks and the ledger. |
+| **[mattpocock/skills](https://github.com/mattpocock/skills)** | Wick's one-question-at-a-time and propose-your-own-answer patterns come from its `grill-me` skill. It is a skill library; the two can be installed together. |
+| **[anthropics/skills](https://github.com/anthropics/skills)** | Wick's skills follow the same SKILL.md format; CI validates them. |
+| **Your tool's own memory** (Claude Code auto memory, Cursor rules, Claude Projects) | These keep context inside one tool. Wick's memory is files in your project that any tool can read. Whether Wick's way of writing memory beats them has not been measured; see below. |
+
+If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If you want a large skill library or a harness built for one tool, the projects above fit better.
 
 ---
 
@@ -185,9 +182,7 @@ A lot of "agent packages" have shipped in the last year. Honest positioning — 
 └─────────────────────────────────────────────┘
 ```
 
-**No fine-tuning required.** No API keys. No server. Just files.
-
-Session 1 is dramatically better than vanilla Claude. Session 30 is dramatically better than session 1.
+**No fine-tuning, no extra API key, no server.** It runs on the model you already use, from files in your project.
 
 ---
 
@@ -197,26 +192,30 @@ Session 1 is dramatically better than vanilla Claude. Session 30 is dramatically
 |------|---------|
 | `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 89 lines |
 | `WICK.md` | The same text as `CLAUDE.md`, byte for byte, for Mode B. `tools/wick-mirror.mjs` writes it and CI checks it |
-| `AGENTS.md` | Open-format bridge — makes Wick work in Codex, Aider, Cursor, Zed, JetBrains, Warp, Gemini CLI, Windsurf, and 20+ other tools |
+| `AGENTS.md` | A short bridge for tools that read `AGENTS.md` (Codex reads it; others are listed under Portability). It points them to `WICK.md` and `memory/index.md` |
 | `KNOWLEDGE.md` | Framework library: philosophy, game theory, Bayes, Gigerenzer heuristics, decision science, biases, methodology, operationalized epistemic humility |
-| `GROWING-WICK.md` | Week-by-week guide for users — "zero to indispensable in 30 days" |
+| `GROWING-WICK.md` | Week-by-week guide to filling the memory folder |
 | `WICK-INTEGRATION.md` | Dev-facing integration guide — install modes, memory lifecycle, extensions, cross-runtime, debugging, privacy & security |
 | `MEMORY-PROTOCOL.md` | Single-writer memory rule — how Wick's `memory/` coexists with a host's auto-memory (Claude Code, Cursor); ownership table, buffer→drain, relative-path rule |
 | `PORTABILITY.md` | Migration procedure — make an agent fully portable by folder copy: freeze + verify host auto-memory, consolidate into `memory/`, relativize to the launch dir, verify behavior not form. Includes the **machine-awareness layer** (recognize the host, load its toolchain/quirks, or bootstrap a new one) |
 | `memory/toolchain.md` + `memory/machines/` | Machine-awareness templates — toolchain requirements (call-by-name + env override) + thin per-host profiles keyed by hostname |
 | `.claude/skills/` | On-demand skills — consolidate-memory, code-review, security-review, simplify, tldr, red-team, base-rate, research, catalog, changelog-summary, migrate, automate (12 skills, spec-compliant per agentskills.io) |
-| `benchmark/` | `gates-ab.mjs`, a with/without test of the loaded file on public questions (local or hosted model), its results, and three manual seed tasks |
-| `tools/wick-recall.mjs` | Zero-model-token memory router — names the 1–2 files that answer a question (BM25 over index rows + headers + bold lead-ins), ~1 ms. For long files, `--index` lists the matching *entries*, one line each (8 by default) and `--get <id>` reads only those (MEMORY-PROTOCOL.md §14) |
-| `tools/wick-ask.mjs` | Ask your memory a question and get the answer *from it* — or a plain "memory doesn't hold this". Router → paragraph chunks → a local model via ollama; no API key, no spend. Measured: 17/24 answerable right, 24/24 unanswerable refused (MEMORY-PROTOCOL.md §9) |
+| `benchmark/` | Four with/without tests on public data: `gates-ab.mjs` (declining when a passage lacks the answer), `decisions-ab.mjs` (the gates and decisions), `sessions-ab.mjs` (memory across sessions) and `ledger-ab.mjs` (a ledger and calibration). Their results, and three manual seed tasks |
+| `tools/wick-recall.mjs` | Zero-model-token memory router — names the files most likely to hold the answer (BM25 over index rows + headers + bold lead-ins). It matches only what the index rows and headers say, so it is as good as the rows are. For long files, `--index` lists the matching *entries*, one line each (8 by default) and `--get <id>` reads only those (MEMORY-PROTOCOL.md §14) |
+| `tools/wick-ask.mjs` | Ask your memory a question and get the answer *from it* — or a plain "memory doesn't hold this". Router → paragraph chunks → a local model via ollama; no API key, no spend. On the publisher's own memory layer (not shipped): 17/24 answerable right, 24/24 unanswerable refused (MEMORY-PROTOCOL.md §9) |
 | `tools/wick-supersede.mjs` | Retire a fact that changed without erasing it — writes the new entry and tags the old one `[superseded: <date> → <id>]`; recall and ask skip it unless `--include-superseded` (MEMORY-PROTOCOL.md §14) |
 | `tools/wick-selfcheck.mjs` | End-to-end checks for stepwise retrieval and superseding: throwaway memory layers, the real CLIs, no dependencies, no model |
 | `tools/wick-release-check.mjs` | Release gate — every surface that names the version (wick-meta, CHANGELOG, README, git tag; `--site` adds the build script + download page) must agree, or it exits 1 |
-| `tools/wick-ledger.mjs` | The prediction ledger as a program: `add`, `due`, `resolve`, `report`. Brier scores and baselines are computed by code, not by the model |
+| `tools/wick-ledger.mjs` | The prediction ledger as a program: `add`, `due`, `resolve`, `report`. Brier scores and baselines are computed by code, not by the model. Each entry has a stable `@id`, so `resolve @a3f9 true` reaches the same entry however many others were resolved first |
 | `tools/wick-mirror.mjs` | Keeps `WICK.md` identical to `CLAUDE.md` (`--check`, `--write`) |
 | `.claude-plugin/`, `hooks/`, `output-styles/` | The Claude Code plugin: manifest, marketplace entry, session-start ledger check, and Wick's rules as an output style |
 | `tools/wick-scrub.mjs` | Pre-commit secret scanner for `memory/` — catches API keys, tokens, credentials before you push |
 | `tools/wick-path-audit.mjs` | Pre-commit absolute-path scanner — flags non-portable paths in `memory/` + config before the folder moves |
 | `tools/wick-freshness-audit.mjs` | Temporal-provenance scanner — every memory file stamped `Updated · host · first written`, every index row dated, and the index actually agreeing with the files. `--fix` backfills a whole layer from `git log` |
+| `tools/wick-decay-audit.mjs` | Separates memory about the world from `[patch: ...]` workarounds for one model's behaviour, so the workarounds can be re-tested when the model changes instead of deleting everything |
+| `tools/wick-identity-audit.mjs` | Flags lines in `.md` files that tell the model it *is* an expert in something, which tend to make a model perform confidence it can't back; practice-based wording passes (run in CI) |
+| `tools/wick-public-readiness.mjs` | Scans for internal model identifiers, endpoints, codenames and role names before anything is published (run in CI) |
+| `tools/wick-observer.mjs` | A Claude Code PostToolUse hook that logs tool calls to `memory/.observations.jsonl` for the `wick-automate` skill to mine. No model, no network |
 | `memory/about-you.md` | Template: who you are, your field, your preferences |
 | `memory/decisions.md` | Template: decision log with framework citations |
 | `memory/learning-journal.md` | Template: what Wick learns about working with you |
@@ -225,32 +224,33 @@ Session 1 is dramatically better than vanilla Claude. Session 30 is dramatically
 | `memory/calibration.md` | Template: running accuracy stats |
 | `wick-training.jsonl` | 26 analytical-discipline training pairs (for fine-tuning, optional) |
 | `wick-refusals.jsonl` | 16 epistemic-humility pairs (for fine-tuning, optional) |
-| `TRAINING-GUIDE.md` | Guide for fine-tuning a local offline model (advanced) |
-| `WICK.md` | Safe-install personality file — add to existing CLAUDE.md without overwriting (Mode B) |
+| `TRAINING-GUIDE.md` | Guide for fine-tuning a local offline model (advanced, untested by us end to end) |
 | `.claude/agents/wick.md` | Sub-agent definition — invoke Wick as a focused sub-agent via the Task tool (Mode C) |
 
 ---
 
 ## First Conversation
 
-When you start Wick for the first time, it detects empty memory and runs onboarding:
+The loaded file tells the model that if `memory/about-you.md` is empty, it should say so and ask three questions, one at a time:
 
 ```
-Wick: Welcome. This is our first conversation — I don't have any memory
-      files about you yet.
+Wick: This is our first conversation, and my memory files about you are
+      empty. Three quick questions, one at a time. What do you do?
 
-      Three quick questions so I can be useful right away:
-      1. What do you do? What's your field?
-      2. What are you working on right now?
-      3. Brief answers, deep dives, or match the question?
+You:  I'm a product manager at a fintech startup.
 
-You:  I'm a product manager at a fintech startup. We're launching a
-      new payments feature next month. Match the question.
+Wick: What are you working on right now?
 
-Wick: Got it. I'll remember that. What do you need help with?
+You:  A payments feature that launches next month.
+
+Wick: And how do you like answers: brief, deep, or match the question?
+
+You:  Match the question.
+
+Wick: Shall I save that to memory/about-you.md?
 ```
 
-Next session, Wick remembers everything.
+What it saves, after your yes, is what the next session can read.
 
 ---
 
@@ -310,15 +310,17 @@ Skills live in `.claude/skills/` and load only when invoked — they add capabil
 | `wick-research` | Structured research with CRAAP test and source hierarchy |
 | `wick-catalog` | Extract structured fields from a source — paper, web page, API doc, UI — and save a queryable record to `memory/catalog/` |
 | `wick-changelog-summary` | One-paragraph narrative from a CHANGELOG.md version entry — for release notes, blog posts, social copy |
+| `wick-migrate` | Make an agent portable between machines: consolidate a host's memory into `memory/`, relativize paths (see `PORTABILITY.md`) |
+| `wick-automate` | Notice a task repeated often enough to automate and propose a program or a skill for it; never builds one unasked |
 
-**Adding your own skills:** drop a markdown file with frontmatter into `.claude/skills/`. See the directory README for format and examples.
+**Adding your own skills:** create `.claude/skills/<name>/SKILL.md` with frontmatter. See the directory README for the format and examples.
 
 #### Catalog skill — worked example
 
 Wick's `wick-catalog` skill is source-agnostic: papers, web pages, API docs, UI screenshots, tools you're evaluating. Here's the pattern applied to one category from the popular [public-apis/public-apis](https://github.com/public-apis/public-apis) list — Weather APIs:
 
 ```
-You: /research weather APIs with free tier and HTTPS
+You: use wick-research: weather APIs with a free tier and HTTPS
 Wick: [returns 3-5 candidates from public-apis/public-apis]
 
 You: catalog OpenWeatherMap and 7Timer using wick-catalog
@@ -328,7 +330,7 @@ Wick: [creates memory/catalog/weather-openweathermap.md
        [appends both to memory/catalog/INDEX.md]
 ```
 
-Now `memory/catalog/` is a queryable index *you* own. Next time you need a weather API, ask Wick — she reads the catalog, doesn't re-research from scratch. Same pattern works for papers in a literature review, components in a UI audit, or vendors in a procurement decision.
+Now `memory/catalog/` is a queryable index *you* own. Next time you need a weather API, the catalog is there to read before searching again. Same pattern works for papers in a literature review, components in a UI audit, or vendors in a procurement decision.
 
 **Why the catalog skill ships empty:** Wick doesn't pre-bake a public-APIs catalog into the package. Upstream lists update weekly; a baked-in catalog would bit-rot the day after release. Wick ships the *engine*, you point it at the sources you care about, the catalog grows where it earns.
 
@@ -336,14 +338,14 @@ Now `memory/catalog/` is a queryable index *you* own. Next time you need a weath
 
 ## Growing Wick
 
-Wick gets smarter every conversation through its memory system. See **[GROWING-WICK.md](GROWING-WICK.md)** for the complete week-by-week guide:
+The memory folder grows as you save to it. **[GROWING-WICK.md](GROWING-WICK.md)** is a week-by-week guide to filling it:
 
-- **Week 1:** Foundation — Wick learns who you are and how you work
-- **Week 2:** Depth — teach your domain, make predictions, edit memory
-- **Week 3:** Specialization — extend KNOWLEDGE.md, resolve predictions, review decisions
-- **Week 4:** Mastery — Wick is indispensable, calibration stats accumulating
+- **Week 1:** who you are and how you work
+- **Week 2:** your domain, your first predictions, editing memory by hand
+- **Week 3:** extending `KNOWLEDGE.md`, resolving predictions, reviewing decisions
+- **Week 4:** reading your calibration report once enough predictions have resolved
 
-**The lock-in:** After 30 days of accumulated decisions, predictions, domain knowledge, and calibration history — vanilla Claude feels empty by comparison.
+Whether a fuller folder gives better answers is what the sessions test below measures.
 
 ---
 
@@ -352,8 +354,8 @@ Wick gets smarter every conversation through its memory system. See **[GROWING-W
 All memory is **local files on your disk**:
 - Plain markdown in the `memory/` folder
 - You can read, edit, delete, or git-track them
-- Nothing phones home. Nothing leaves your machine.
-- You own your data completely.
+- Wick's tools make no network calls and collect nothing
+- When the model reads a memory file, that text goes to whoever runs the model, as any chat message does. With a hosted model, that is the provider; with a local model, it stays on your machine
 
 ### What NOT to put in `memory/`
 
@@ -369,7 +371,7 @@ Wick's memory files are plaintext on disk. If you commit them to a *public* repo
 
 **Before sharing a memory file:** run `node tools/wick-scrub.mjs memory/` (v1.0+) to flag accidental secret inclusions. The tool scans for common secret patterns (API keys, tokens, private keys, connection strings) and reports findings with line numbers.
 
-Wick itself never reads from the network, never sends data anywhere, and never calls home. The privacy model is *your disk, your problem, your benefit.*
+Wick's files and tools never read from the network or send anything anywhere. What the model reads is shared with whoever runs the model.
 
 ---
 
@@ -381,14 +383,14 @@ Wick is a thinking partner, not a daemon — she fires when you invoke her, not 
 
 | Cadence | Example prompt | What Wick does |
 |---|---|---|
-| Weekly Monday 9am | *"Run `/review` on my predictions. Flag any past resolve date."* | Reads `memory/predictions.md`, asks for outcomes on overdue items, computes Brier. |
+| Weekly Monday 9am | *"Run `/review` on my predictions. Flag any past resolve date."* | Runs `wick-ledger due`, asks for outcomes on overdue items, and resolves them with the ledger program, which computes the Brier score. |
 | End of each workday | *"Run `/reflect` on today's session. Update memory where substantive."* | Summarizes the day, offers memory updates with user consent gate. |
 | Monthly first Sunday | *"Audit `memory/calibration.md`. Am I over- or under-confident by domain?"* | Groups resolved predictions by topic, reports calibration drift. |
 | Before a known decision date | *"You logged a prediction resolving today. Time to assess."* | Opens the prediction, asks for the outcome, logs the Brier score. |
 
 **How to wire it up:**
-- **Claude Code:** use the `/schedule` skill or the `schedule` MCP tool — both invoke Claude Code on a cron schedule with a prompt of your choosing.
-- **Other runtimes:** any scheduler that can launch the runtime with an initial prompt (OS cron → `claude -p "..."`, Cursor tasks, Gemini CLI cron) works the same way.
+- **Claude Code:** its scheduling features (see its documentation) can run a prompt on a schedule.
+- **Any runtime:** an OS scheduler (cron, Task Scheduler) that launches the tool with an initial prompt, for example `claude -p "..."`, works the same way. We have not tested other tools' schedulers.
 
 Wick doesn't ship a scheduler. She doesn't need one — she just works with whatever the runtime already has. The memory file is the interface; the scheduler is just *when* she reads it.
 
@@ -400,25 +402,25 @@ Wick doesn't ship a scheduler. She doesn't need one — she just works with what
 No. Wick works immediately through CLAUDE.md alone. The training pairs are included for advanced users who want to fine-tune a local offline model. See TRAINING-GUIDE.md.
 
 **Does it work in Cursor / Copilot / other IDEs?**
-Wick works in any IDE that reads project-level CLAUDE.md files. Claude Code is the primary target. Cursor and others may vary in how they process the instructions.
+Claude Code is the primary target. Other tools read different files (see Portability); we have not tested them one by one.
 
 **How is this different from a custom system prompt?**
-Three things: (1) persistent memory that accumulates across sessions, (2) operational gates that improve reasoning quality, (3) a calibration system that makes Wick accountable for its confidence. A system prompt is static. Wick compounds.
+The loaded file *is* a system prompt, and a short one. What comes with it: a memory folder with rules for reading and writing it, a ledger program that scores your forecasts, commands, and a test you can run on any change to the file. Whether its gates improve decisions, and whether its memory beats your tool's own, are measured below.
 
 **Do I get seed predictions or example decisions shipped with the package?**
-No. **Your predictions, your ledger, day one.** Wick ships with empty templates only — we never seed memory files with our own content, which would bias your ledger and leak information from our side. The `/calibrate` tool is yours from the first use. Same for decisions, failure log, and curiosity queue — all empty on install, all yours to fill.
+No. **Your predictions, your ledger, day one.** The memory files ship as empty templates, so nothing of ours biases your ledger. The one exception is `memory/instincts/`, which ships four example instincts (small behaviour rules) so the format is clear; delete them if you don't want them.
 
 **Can I make Wick domain-specific?**
 Yes. Use `/learn [topic]` to teach through conversation, edit `memory/domain-knowledge.md` directly, or add sections to `KNOWLEDGE.md`. See GROWING-WICK.md.
 
 **What if Wick gets something wrong?**
-Correct it. Tell Wick what was wrong and why. The correction gets logged to `memory/learning-journal.md` and shapes future responses. This is the single most valuable thing you can do for Wick's growth.
+Correct it. Tell Wick what was wrong and why. Wick offers to log the correction to `memory/learning-journal.md`; once saved, later sessions can read it when the index routes there.
 
 ---
 
 ## Advanced: Fine-Tuning
 
-If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAINING-GUIDE.md)**. The package includes 37 curated training pairs (23 analytical mastery + 14 epistemic humility) as a fine-tuning seed.
+If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAINING-GUIDE.md)**. The package includes 42 training pairs (26 in `wick-training.jsonl`, 16 in `wick-refusals.jsonl`) as a fine-tuning seed. No model fine-tuned on them has been evaluated.
 
 ---
 

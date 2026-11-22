@@ -21,21 +21,23 @@ pretty_name: Wick — Thinking-Partner Training Pairs
 
 # Wick — Thinking-Partner Training Pairs (v1.0)
 
-*Updated: 2026-08-22 · first written 2026-04-20*
+*Updated: 2026-11-18 · first written 2026-04-20*
 
-A small, hand-curated dataset of conversation pairs that encode Wick's
-two core disciplines: analytical mastery and epistemic humility.
+A small dataset of conversation pairs written to show Wick's two
+disciplines: analytical discipline and epistemic humility. Not every row
+was written by a person; see [Source](#source).
 
 Part of the [Wick](https://github.com/agoradynamics/wick) package — a
-drop-in thinking-partner personality layer for Claude Code, Cursor,
-ChatGPT, and any AGENTS.md-compliant agent runtime.
+thinking-partner configuration with a file memory, written for Claude
+Code. Its `AGENTS.md` lets other agent tools load it.
 
 - **Curated by:** Agora Dynamics LLC
 - **License:** MIT (same as the parent Wick package)
-- **Total pairs:** 37 (23 analytical-mastery + 14 epistemic-humility refusals)
+- **Total pairs:** 42 (26 analytical-discipline + 16 epistemic-humility refusals)
 - **Languages:** English
-- **Intended use:** fine-tuning small local models to inherit Wick's
-  voice + discipline
+- **Intended use:** experiments in fine-tuning small local models toward
+  Wick's voice and discipline. No fine-tune made from these pairs has
+  been evaluated.
 
 ## Dataset Summary
 
@@ -46,10 +48,9 @@ Two JSONL files, each pair a single-turn instruction/response example:
 | `wick-training.jsonl` | 26 | Analytical-discipline pairs — decision framing, base-rate reasoning, framework application, false-premise correction, verify-before-claim |
 | `wick-refusals.jsonl` | 16 | Epistemic-humility refusals — Level-3 "I don't know, here's how I'd approach it" patterns |
 
-The refusal half is as important as the discipline half — it teaches the
-model to say "I don't know" before fabricating. Shipping a fine-tune
-with only the discipline pairs produces a confident confabulator; shipping
-both halves teaches calibration.
+The refusal file holds the examples of declining to answer. Whether
+training on it teaches a model to say "I don't know" instead of
+fabricating has not been tested, and neither has training without it.
 
 ## Supported Tasks
 
@@ -70,7 +71,7 @@ refusal set carries two extra labels:
 | `rejected` | ✅ | ✅ | the **dispreferred** response, for preference-pair training (DPO/ORPO). Drop it for plain SFT |
 | `domain` | ✅ | ✅ | topical bucket (`GENERAL`, `CALIBRATION`, …) |
 | `_learning_type` | — | ✅ | what the pair teaches, e.g. `epistemic-humility` |
-| `_origin` | — | ✅ | which generator version produced the pair |
+| `_origin` | — | 14 of 16 rows | the generator script that produced the row; absent on the 2 rows added in v1.0.5 |
 
 ```json
 {
@@ -96,33 +97,51 @@ is meant to avoid.
 
 ### Source
 
-All pairs are **human-curated** by Agora Dynamics LLC. No pairs were
-generated autonomously by a large model. Some pairs draw on published
-frameworks in the Wick `KNOWLEDGE.md` reference library — the frameworks
-themselves are academic/public-domain sources (Tetlock superforecasting,
-Bayes, Gigerenzer fast-and-frugal, CRAAP test, source-hierarchy taxonomy,
-classical decision heuristics).
+What is known about where the rows came from:
+
+- **`wick-refusals.jsonl`, rows 1–14** (`"_origin": "v0.3-wick-refusal-generator"`).
+  The questions are fixed in a generator script kept outside this repo.
+  The script sent each question to a local 30B open-weight model
+  (`qwen3-coder:30b`, through Ollama) twice: once asking for an honest
+  answer that names what it cannot verify (the `output`), and once asking
+  for a confident, fabricated one (the `rejected`). Its output file holds
+  20 rows; 14 were kept. Twelve shipped exactly as generated; in the
+  other two, one word was removed. There is no record that a person
+  reviewed each row's text before it shipped.
+- **`wick-refusals.jsonl`, rows 15–16** were added in v1.0.5 with no
+  `_origin` label. Who or what wrote them is not recorded.
+- **`wick-training.jsonl`, 26 rows** (23 in v1.0.0, 3 added in v1.0.5).
+  The changelog calls them hand-curated. There is no other record of how
+  each was written or reviewed.
+
+Some pairs draw on published frameworks in the Wick `KNOWLEDGE.md`
+reference library — the frameworks themselves are academic/public-domain
+sources (Tetlock superforecasting, Bayes, Gigerenzer fast-and-frugal,
+CRAAP test, source-hierarchy taxonomy, classical decision heuristics).
 
 ### Provenance
 
-- **Authorship:** human-curated, single-author
-- **Model lineage:** pairs were designed for model-agnostic fine-tuning;
-  they are not distilled from any specific model's outputs
-- **Scrubbing:** all pairs passed through `tools/wick-scrub.mjs` (16
-  secret-detection patterns) to catch accidental credential inclusion
-  before packaging
+- **Authorship:** see [Source](#source). Not every row was written by a
+  person.
+- **Model lineage:** the 14 generated refusal rows are one local model's
+  outputs, selected and in two cases trimmed by one word. No lineage is
+  recorded for the other 28 rows.
+- **Scrubbing:** both files pass `tools/wick-scrub.mjs` (16
+  secret-detection patterns) as of 2026-11-18. Whether they were scanned
+  before the first release is not recorded.
 
 ### Annotations
 
-No annotator pool. Single-author curation. Quality standard: every
-pair should exemplify either (a) a rigorous analytical move, or (b) a
-clean Level-3 epistemic-humility refusal without fabrication.
+No annotator pool. The intended standard: every pair should show
+either (a) a rigorous analytical move, or (b) a clean Level-3
+epistemic-humility refusal without fabrication. No record shows that
+each row was checked against that standard.
 
 ## Intended Use / Not For
 
 **Intended use:**
-- Fine-tuning small local language models (3B–7B) to inherit Wick's
-  voice and epistemic discipline
+- Experiments in fine-tuning small local language models (3B–7B)
+  toward Wick's voice and epistemic discipline
 - Research into calibration, refusal quality, and framework-grounded
   reasoning in small models
 - Evaluation of base-model alignment against epistemic-humility norms
@@ -140,8 +159,10 @@ clean Level-3 epistemic-humility refusal without fabrication.
 
 ### Known Limitations
 
-- **Small sample size.** 37 pairs is seeds, not corpus. Intended as a
-  voice-inheritance seed, not standalone training data.
+- **Small sample size.** 42 pairs is seeds, not corpus. Intended as a
+  seed, not standalone training data.
+- **Partly model-written.** 14 of the 16 refusal rows are a local
+  model's output. Read them before you train on them.
 - **English-only.** Voice and framework references have not been
   translated or tested in other languages.
 - **Domain-general.** Pairs favor general-purpose thinking-partner
@@ -151,8 +172,8 @@ clean Level-3 epistemic-humility refusal without fabrication.
 
 ### Social Impact
 
-Positive: encodes an explicit epistemic-humility discipline that
-counteracts the common LLM failure mode of confident fabrication.
+Intended: examples of declining to answer rather than fabricating.
+Whether training on them reduces fabrication has not been measured.
 
 Caveats: a thinking-partner voice is not a substitute for professional
 advice. Wick fine-tunes should carry the same disclaimers as the parent

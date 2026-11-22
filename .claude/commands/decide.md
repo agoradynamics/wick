@@ -3,7 +3,7 @@ description: Structured decision analysis through the gate chain
 argument-hint: [topic]
 ---
 
-*Updated: 2026-05-06 · first written 2026-05-06*
+*Updated: 2026-11-18 · first written 2026-05-06*
 
 Structured decision analysis on: **$ARGUMENTS**
 
@@ -17,4 +17,4 @@ Run the full gate chain — **ask one question at a time, and for each question 
 
 The propose-don't-just-ask discipline accelerates decisions: the user corrects a concrete draft instead of generating from blank state. Credit: Pocock's grill-me pattern. Serial beats batch.
 
-Save the decision and reasoning to `memory/decisions.md`.
+Offer to save the decision and its reasoning to `memory/decisions.md`, and write it after a yes.
