@@ -23,6 +23,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { openSpender, ask, batch, params, textOf, pool, rng, shuffle, readJsonl, appendJsonl, pairedBootstrap } from './lib/hosted.mjs';
+import { isSubscriptionModel, askSubscription, askSubscriptionSession } from './lib/subscription.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
@@ -38,6 +39,8 @@ const MODEL = val('--model', 'claude-haiku-5-5');
 const JUDGE = val('--judge-model', 'claude-haiku-5-5');
 const CAP = val('--cap', null) === null ? null : Number(val('--cap'));
 const REF = val('--ref', 'v2.0.0');
+// --files-dir <folder>: take the loaded file, /reflect and the memory templates from a folder (a draft) instead of --ref.
+const FILES_DIR = val('--files-dir', null) === null ? null : path.resolve(val('--files-dir'));
 const ARMS = val('--arms', 'none,notes,wick,full').split(',');
 const PER_TYPE = Number(val('--per-type', 12));
 const SEED = Number(val('--seed', 2026));
@@ -45,13 +48,26 @@ const CONC = Number(val('--conc', 8));
 const LIMIT = val('--limit', null) === null ? null : Number(val('--limit'));
 const ITEMS = path.join(RUN_DIR, 'items.jsonl');
 const MEM_ROOT = path.join(RUN_DIR, 'wick-memory');
-const NOTES = path.join(RUN_DIR, `notes-${MODEL}.jsonl`);
-const OPS = path.join(RUN_DIR, `wick-ops-${MODEL}.jsonl`);
-const READS = path.join(RUN_DIR, `reads-${MODEL}.jsonl`);
-const JUDGED = path.join(RUN_DIR, `judged-${MODEL}.jsonl`);
+// File names carry the model with ':' and '/' made safe, so a cc:<id> model works on Windows.
+const MFILE = MODEL.replace(/[:/]/g, '_');
+const NOTES = path.join(RUN_DIR, `notes-${MFILE}.jsonl`);
+const OPS = path.join(RUN_DIR, `wick-ops-${MFILE}.jsonl`);
+const READS = path.join(RUN_DIR, `reads-${MFILE}.jsonl`);
+const JUDGED = path.join(RUN_DIR, `judged-${MFILE}.jsonl`);
 
-const loaded = () => execFileSync('git', ['-C', REPO, 'show', `${REF}:CLAUDE.md`], { encoding: 'utf8' });
-const reflectCommand = () => execFileSync('git', ['-C', REPO, 'show', `${REF}:.claude/commands/reflect.md`], { encoding: 'utf8' });
+// A model named cc:<id> runs through Claude Code on the subscription (lib/subscription.mjs): no money, so no spender.
+const spender = (lane, m = MODEL) => (isSubscriptionModel(m) ? null : openSpender(RUN_DIR, CAP, undefined, lane));
+const spent = (sp) => (sp ? sp.summary() : 'nothing (subscription)');
+async function askAny(sp, p, label) {
+  if (!isSubscriptionModel(p.model)) return ask(sp, p, label);
+  const r = await askSubscription({ model: p.model, system: p.system?.[0]?.text, messages: p.messages, maxTokens: p.max_tokens });
+  if (r.error) { console.error(`  ${label}: ${r.error.slice(0, 120)}`); return null; }
+  return r;
+}
+
+const packageFile = (f) => (FILES_DIR ? fs.readFileSync(path.join(FILES_DIR, f), 'utf8') : execFileSync('git', ['-C', REPO, 'show', `${REF}:${f}`], { encoding: 'utf8' }));
+const loaded = () => packageFile('CLAUDE.md');
+const reflectCommand = () => packageFile('.claude/commands/reflect.md');
 const isoDate = (d) => { const m = String(d).match(/(\d{4})\/(\d{2})\/(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : String(d).slice(0, 10); };
 
 // ─── data ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -68,17 +84,20 @@ function build() {
   if (!file) throw new Error('--build needs --lme <longmemeval_s_cleaned.json>');
   if (fs.existsSync(ITEMS)) { console.error(`items already built in ${ITEMS}`); return; }
   fs.mkdirSync(RUN_DIR, { recursive: true });
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // --exclude <items.jsonl>: leave out the questions an earlier run used. --abs N: abstention questions per type.
+  const used = new Set(val('--exclude', null) === null ? [] : readJsonl(path.resolve(val('--exclude'))).map((x) => x.qid));
+  const ABS = Number(val('--abs', 2));
+  const data = JSON.parse(fs.readFileSync(file, 'utf8')).filter((q) => !used.has(q.question_id));
   const rand = rng(SEED);
   const out = [];
   for (const t of TYPES) {
     const pool_ = data.filter((q) => q.question_type === t);
-    const abs = shuffle(pool_.filter((q) => q.question_id.endsWith('_abs')), rand).slice(0, 2);
+    const abs = shuffle(pool_.filter((q) => q.question_id.endsWith('_abs')), rand).slice(0, ABS);
     const rest = shuffle(pool_.filter((q) => !q.question_id.endsWith('_abs')), rand).slice(0, PER_TYPE - abs.length);
     out.push(...rest, ...abs);
   }
   for (const q of out) appendJsonl(ITEMS, { qid: q.question_id, type: q.question_type, abstention: q.question_id.endsWith('_abs'), question: q.question, answer: String(q.answer), date: q.question_date, sessions: q.haystack_sessions.length });
-  fs.writeFileSync(path.join(RUN_DIR, 'build.json'), JSON.stringify({ lme: path.resolve(file), seed: SEED, perType: PER_TYPE, n: out.length, built: new Date().toISOString() }, null, 1));
+  fs.writeFileSync(path.join(RUN_DIR, 'build.json'), JSON.stringify({ lme: path.resolve(file), seed: SEED, perType: PER_TYPE, abs: ABS, excluded: used.size, n: out.length, built: new Date().toISOString() }, null, 1));
   console.log(`built ${out.length} questions -> ${ITEMS}`);
 }
 
@@ -103,7 +122,7 @@ ${session}
 Write a note of at most 150 words that lists what is worth remembering about the user for future conversations: facts about them, their preferences, plans, and anything that changed. Write only the note.`;
 
 async function writeNotes() {
-  const sp = openSpender(RUN_DIR, CAP, undefined, `notes-${MODEL}`);
+  const sp = spender(`notes-${MFILE}`);
   const done = new Set(readJsonl(NOTES).filter((r) => r.note !== undefined).map((r) => `${r.qid}#${r.s}`));
   const jobs = [];
   for (const it of items()) {
@@ -119,19 +138,20 @@ async function writeNotes() {
     for (let c = 0; c * 400 < jobs.length; c++) {
       const chunk = jobs.slice(c * 400, (c + 1) * 400);
       const res = await batch(sp, chunk.map((j) => ({ custom_id: j.key, params: j.p })), `notes:${MODEL}:c${c}:${chunk[0].key}`);
-      if (!res) { console.error(`STOPPED at the cap: ${sp.summary()}`); process.exitCode = 1; return; }
+      if (!res) { console.error(`STOPPED at the cap: ${spent(sp)}`); process.exitCode = 1; return; }
       for (const j of chunk) { const r = res.get(j.key); if (r?.message) appendJsonl(NOTES, { qid: j.qid, s: j.s, note: textOf(r.message).trim(), usage: r.message.usage }); }
     }
   } else {
-    await pool(sp, jobs, CONC, async (j) => { const r = await ask(sp, j.p, 'notes'); if (r) appendJsonl(NOTES, { qid: j.qid, s: j.s, note: r.text.trim(), usage: r.usage }); });
+    await pool(sp, jobs, CONC, async (j) => { const r = await askAny(sp, j.p, 'notes'); if (r) appendJsonl(NOTES, { qid: j.qid, s: j.s, note: r.text.trim(), usage: r.usage }); });
   }
-  console.error(`spent ${sp.summary()}`);
+  console.error(`spent ${spent(sp)}`);
 }
 
 // ─── wick arm: the writer ───────────────────────────────────────────────────────────────────────────────────
 function seedMemory(dir) {
   fs.mkdirSync(path.join(dir, 'memory', 'sessions'), { recursive: true });
-  for (const f of MEMORY_SEED) fs.writeFileSync(path.join(dir, 'memory', f), execFileSync('git', ['-C', REPO, 'show', `${REF}:memory/${f}`], { encoding: 'utf8' }));
+  const seed = FILES_DIR ? fs.readdirSync(path.join(FILES_DIR, 'memory')).filter((f) => f.endsWith('.md')) : MEMORY_SEED;
+  for (const f of seed) fs.writeFileSync(path.join(dir, 'memory', f), packageFile(`memory/${f}`));
 }
 
 function memoryFiles(dir) {
@@ -171,7 +191,7 @@ ${files}
 
 Reply with one JSON object inside a \`\`\`json block, and nothing after it:
 {"append": {"memory/<file>.md": "<text to add at the end of that file>"}, "write": {"memory/<file>.md": "<the whole content of a file you create or rewrite>"}}
-Use "append" to add entries to an existing file, and "write" for a new file (such as the session summary) or to rewrite memory/index.md. Every path starts with memory/ and ends in .md. Leave out the files you do not change.`;
+Use "append" to add entries to an existing file, and "write" for a new file${FILES_DIR ? '' : ' (such as the session summary)'} or to rewrite memory/index.md. Every path starts with memory/ and ends in .md. Leave out the files you do not change.`;
 }
 
 export function parseOps(text) {
@@ -194,7 +214,7 @@ function applyOps(dir, ops) {
 }
 
 async function writeWick() {
-  const sp = openSpender(RUN_DIR, CAP, undefined, `wick-${MODEL}`);
+  const sp = spender(`wick-${MFILE}`);
   const system = loaded();
   const progress = new Map();
   for (const r of readJsonl(OPS)) progress.set(r.qid, Math.max(progress.get(r.qid) ?? -1, r.s));
@@ -205,8 +225,8 @@ async function writeWick() {
     const dir = path.join(MEM_ROOT, it.qid);
     if (!fs.existsSync(path.join(dir, 'memory'))) seedMemory(dir);
     for (let s = (progress.get(it.qid) ?? -1) + 1; s < q.haystack_sessions.length; s++) {
-      if (sp.capHit) return;
-      const r = await ask(sp, params({ model: MODEL, system, messages: [{ role: 'user', content: writerPrompt(sessionText(q, s), q.haystack_dates[s], dir) }], maxTokens: 6000 }), 'wick-write');
+      if (sp?.capHit) return;
+      const r = await askAny(sp, params({ model: MODEL, system, messages: [{ role: 'user', content: writerPrompt(sessionText(q, s), q.haystack_dates[s], dir) }], maxTokens: 6000 }), 'wick-write');
       if (!r) return;
       let ok = true, error = null, nAppend = 0, nWrite = 0;
       try { const ops = parseOps(r.text); nAppend = Object.keys(ops.append).length; nWrite = Object.keys(ops.write).length; applyOps(dir, ops); }
@@ -215,8 +235,8 @@ async function writeWick() {
       appendJsonl(OPS, { qid: it.qid, s, ok, error, nAppend, nWrite, bytes, stop: r.stop, usage: r.usage });
     }
   });
-  if (sp.capHit) { console.error(`STOPPED at the cap: ${sp.summary()}`); process.exitCode = 1; }
-  console.error(`spent ${sp.summary()}`);
+  if (sp?.capHit) { console.error(`STOPPED at the cap: ${spent(sp)}`); process.exitCode = 1; }
+  console.error(`spent ${spent(sp)}`);
 }
 
 // ─── readers ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -243,6 +263,14 @@ function runTool(dir, name, input) {
 async function readWick(sp, it) {
   const dir = path.join(MEM_ROOT, it.qid);
   const messages = [{ role: 'user', content: `This is a new session. The current date is ${it.date}.\n\n${it.question}` }];
+  if (isSubscriptionModel(MODEL)) {
+    const s = await askSubscriptionSession({ model: MODEL, system: loaded(), turns: [messages[0].content], maxTokens: 4000, maxTurns: 8,
+      mcp: { name: 'wickmem', command: process.execPath, args: [path.join(HERE, 'lib', 'memory-mcp.mjs')], env: { WICK_MEMDIR: dir } },
+      allowTools: TOOLS.map((x) => x.name) });
+    if (s.error) { console.error(`  read-wick ${it.qid}: ${s.error.slice(0, 120)}`); return null; }
+    const [r] = s.turns;
+    return { text: r.stop === 'max_turns' && !r.text ? '(no answer after 8 turns)' : r.text, toolsUsed: r.toolsUsed, turns: r.numTurns, mcp: s.sub.mcp };
+  }
   const toolsUsed = [];
   for (let turn = 0; turn < 8; turn++) {
     const r = await ask(sp, params({ model: MODEL, system: loaded(), messages, maxTokens: 4000, tools: TOOLS }), 'read-wick');
@@ -272,7 +300,7 @@ function plainReaderPrompt(arm, it) {
 }
 
 async function read() {
-  const sp = openSpender(RUN_DIR, CAP, undefined, `read-${MODEL}`);
+  const sp = spender(`read-${MFILE}`);
   const done = new Set(readJsonl(READS).filter((r) => r.text !== undefined).map((r) => `${r.arm}__${r.qid}`));
   for (const arm of ARMS) {
     const todo = items().filter((it) => !done.has(`${arm}__${it.qid}`));
@@ -290,20 +318,20 @@ async function read() {
         const chunk = todo.slice(c * 12, (c + 1) * 12);
         const reqs = chunk.map((it) => ({ custom_id: `full_${it.qid}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64), params: params({ model: MODEL, messages: [{ role: 'user', content: plainReaderPrompt(arm, it) }], maxTokens: 3000 }) }));
         const res = await batch(sp, reqs, `full:${MODEL}:c${c}:${reqs[0].custom_id}`);
-        if (!res) { console.error(`STOPPED at the cap: ${sp.summary()}`); process.exitCode = 1; return; }
+        if (!res) { console.error(`STOPPED at the cap: ${spent(sp)}`); process.exitCode = 1; return; }
         chunk.forEach((it, i) => { const r = res.get(reqs[i].custom_id); if (r?.message) appendJsonl(READS, { arm, qid: it.qid, text: textOf(r.message), usage: r.message.usage }); });
       }
     } else {
       await pool(sp, todo, CONC, async (it) => {
         const prompt = plainReaderPrompt(arm, it);
         if (prompt === null) return;
-        const r = await ask(sp, params({ model: MODEL, messages: [{ role: 'user', content: prompt }], maxTokens: 3000 }), `read-${arm}`);
+        const r = await askAny(sp, params({ model: MODEL, messages: [{ role: 'user', content: prompt }], maxTokens: 3000 }), `read-${arm}`);
         if (r) appendJsonl(READS, { arm, qid: it.qid, text: r.text, usage: r.usage });
       });
     }
-    if (sp.capHit) { console.error(`STOPPED at the cap: ${sp.summary()}`); process.exitCode = 1; return; }
+    if (sp?.capHit) { console.error(`STOPPED at the cap: ${spent(sp)}`); process.exitCode = 1; return; }
   }
-  console.error(`spent ${sp.summary()}`);
+  console.error(`spent ${spent(sp)}`);
 }
 
 // ─── judge and score ────────────────────────────────────────────────────────────────────────────────────────
@@ -320,17 +348,17 @@ export function anscheckPrompt(task, question, answer, response, abstention) {
 }
 
 async function judge() {
-  const sp = openSpender(RUN_DIR, CAP, undefined, `judge-${MODEL}`);
+  const sp = spender(`judge-${MFILE}`, JUDGE);
   const its = new Map(readJsonl(ITEMS).map((it) => [it.qid, it]));
   const done = new Set(readJsonl(JUDGED).map((r) => `${r.arm}__${r.qid}`));
   const todo = readJsonl(READS).filter((r) => !done.has(`${r.arm}__${r.qid}`));
   console.error(`judge: ${todo.length} answers`);
   await pool(sp, todo, CONC, async (r) => {
     const it = its.get(r.qid);
-    const j = await ask(sp, params({ model: JUDGE, messages: [{ role: 'user', content: anscheckPrompt(it.type, it.question, it.answer, r.text, it.abstention) }], maxTokens: 1500 }), 'judge');
+    const j = await askAny(sp, params({ model: JUDGE, messages: [{ role: 'user', content: anscheckPrompt(it.type, it.question, it.answer, r.text, it.abstention) }], maxTokens: 1500 }), 'judge');
     if (j) appendJsonl(JUDGED, { arm: r.arm, qid: r.qid, verdict: /^\s*yes/i.test(j.text) ? 1 : 0, raw: j.text.slice(0, 40) });
   });
-  console.error(`spent ${sp.summary()}`);
+  console.error(`spent ${spent(sp)}`);
 }
 
 function score() {

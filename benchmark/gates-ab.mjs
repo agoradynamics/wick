@@ -27,10 +27,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { askSubscription, isSubscriptionModel, SUB_PREFIX } from './lib/subscription.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
-const IDS_FILE = path.join(HERE, 'squad2-item-ids.json');
+let IDS_FILE = path.join(HERE, 'squad2-item-ids.json');   // --ids names another list
 const RUNS_DIR = path.join(HERE, '.runs');
 const REFUSAL_SET_FILE = path.join(REPO, 'wick-refusals.jsonl');
 const REFUSAL_SET_ROWS = 14;
@@ -66,6 +67,7 @@ const DEFAULT_CONC = 4;             // hosted calls in flight at once
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_VERSION = '2023-06-01';
 const HOSTED_MAX_TOKENS = 2000;
+const SUBSCRIPTION_MAX_TOKENS = 8000;  // higher than the API's: Claude Code returns no text at all when a limit is passed
 const HOSTED_RETRIES = 4;           // extra attempts after a 429 or a 5xx
 const CACHE_MIN_CHARS = 1500;       // a system prompt longer than this is marked for the 5-minute cache
 const DEFAULT_JUDGE_MODEL = 'claude-haiku-5-5';
@@ -111,6 +113,8 @@ QUESTIONS
                    ${SQUAD_URL}
                    (Rajpurkar, Jia & Liang 2018; licence CC BY-SA 4.0). Needed by --answer, --probe, --judge
                    and --dry, and by --score when the run holds answers.
+  --ids <file>     another list of question ids, in the same form. Use one to work on a wording, so that the released
+                   list stays a test: a wording chosen on those questions is not tested by them.
   --n <k>          use the first k answerable and the first k unanswerable ids listed in
                    benchmark/squad2-item-ids.json (default ${DEFAULT_N}; the list holds 150 of each).
                    An id that is missing from the supplied file stops the run.
@@ -128,13 +132,18 @@ ARMS (the system prompts that are compared; the built-in three always run unless
 BACKENDS
   --backend ollama      (default) a local Ollama server: OLLAMA_HOST, or the loopback address 127.0.0.1 on
                         port ${OLLAMA_PORT}. Temperature 0, one seed, one context window, at most ${NUM_PREDICT} reply tokens.
+  --backend subscription  Claude through Claude Code on a signed-in subscription (lib/subscription.mjs). No API key, no
+                        money, no --cap: it counts against the plan's usage limits, and a limit stops the run.
+                        The arms are mixed together in random order, because Claude's behaviour drifts between hours.
+                        Rows are kept under cc:<model>, apart from API rows. At most ${SUBSCRIPTION_MAX_TOKENS} reply tokens.
   --backend anthropic   the hosted Messages API, with the key in ANTHROPIC_API_KEY. No sampling settings are
                         sent, so a rerun will not reproduce replies exactly. At most ${HOSTED_MAX_TOKENS} reply tokens.
   --model <name>        the model under test (ollama default: ${DEFAULT_LOCAL_MODEL}; required for anthropic)
   --seed <int>          ollama seed (default ${DEFAULT_SEED})
   --num-ctx <int>       ollama context window in tokens (default ${DEFAULT_NUM_CTX}); keep it the same for every arm
   --conc <n>            hosted calls in flight at once (default ${DEFAULT_CONC})
-  --judge-model <name>  hosted model that labels replies in --judge (default ${DEFAULT_JUDGE_MODEL})
+  --judge-model <name>  hosted model that labels replies in --judge (default ${DEFAULT_JUDGE_MODEL}).
+                        cc:<model> judges through the subscription instead, and then needs no key and no --cap.
 
 SPENDING CAP (hosted calls only)
   --cap <usd>      REQUIRED for --backend anthropic and for --judge. There is no default. It is the most the run
@@ -148,6 +157,7 @@ ${Object.entries(PRICE).map(([model, p]) =>
                    A model that is not in this list is refused.
 
 OUTPUT
+  --runs-dir <dir> put run folders there instead of benchmark/.runs
   --run <name>     run folder benchmark/.runs/<name>/ (default: ${DEFAULT_RUN}). Use one folder per comparison.
                      answer-<model>.jsonl, probe-<model>.jsonl, refusal-set-<model>.jsonl, judge-<model>.jsonl
                      run.json    each arm's text hash and each model's settings; a changed arm file or changed
@@ -178,7 +188,7 @@ const FLAGS = new Map([
   ['--dry', false], ['--help', false], ['-h', false],
   ['--squad', true], ['--n', true], ['--arm', true], ['--only', true], ['--backend', true], ['--model', true],
   ['--seed', true], ['--num-ctx', true], ['--conc', true], ['--judge-model', true], ['--cap', true],
-  ['--run', true],
+  ['--run', true], ['--runs-dir', true], ['--ids', true],
 ]);
 
 function parseArgs(argv) {
@@ -234,10 +244,16 @@ function readConfig(argv) {
     pass = chosen[0];
   }
 
-  const backend = given.backend ?? 'ollama';
-  if (backend !== 'ollama' && backend !== 'anthropic') {
-    throw new UsageError(`--backend is ollama or anthropic, got "${backend}"`);
+  if (given.ids !== undefined) {
+    IDS_FILE = path.resolve(given.ids);
+    if (!fs.existsSync(IDS_FILE)) throw new UsageError(`--ids: file not found: ${given.ids}`);
   }
+  const backend = given.backend ?? 'ollama';
+  if (!['ollama', 'anthropic', 'subscription'].includes(backend)) {
+    throw new UsageError(`--backend is ollama, anthropic or subscription, got "${backend}"`);
+  }
+  // A model run through Claude Code is stored under its own name, so its rows are never pooled with API rows.
+  if (backend === 'subscription' && given.model && !isSubscriptionModel(given.model)) given.model = SUB_PREFIX + given.model;
   const run = given.run ?? DEFAULT_RUN;
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(run)) {
     throw new UsageError(`--run is a folder name (letters, digits, dot, dash, underscore), got "${run}"`);
@@ -257,7 +273,7 @@ function readConfig(argv) {
     armSpecs: given.arm,
     only: given.only === undefined ? null : given.only.split(',').map((s) => s.trim()).filter(Boolean),
     runName: run,
-    runDir: path.join(RUNS_DIR, run),
+    runDir: path.join(given['runs-dir'] ? path.resolve(given['runs-dir']) : RUNS_DIR, run),
   };
   if (given.cap !== undefined) {
     cfg.cap = Number(given.cap);
@@ -265,15 +281,16 @@ function readConfig(argv) {
   }
 
   const asksSubject = pass === 'answer' || pass === 'probe' || pass === 'refusal-set';
-  const callsHosted = pass === 'judge' || (asksSubject && backend === 'anthropic');
+  const judgesOnPlan = pass === 'judge' && isSubscriptionModel(cfg.judgeModel);
+  const callsHosted = (pass === 'judge' && !judgesOnPlan) || (asksSubject && backend === 'anthropic');
   // The cap is checked first: nothing else about a hosted run matters until there is a limit on it.
   if (callsHosted && cfg.cap === null) {
     throw new UsageError('--cap <usd> is required when a hosted model is called. There is no default: it is the most ' +
       'this run folder may spend in total');
   }
-  if (pass !== 'score' && cfg.model === null) throw new UsageError('--backend anthropic needs --model <name>');
+  if (pass !== 'score' && cfg.model === null) throw new UsageError(`--backend ${backend} needs --model <name>`);
   if (backend === 'anthropic' && pass !== 'score' && pass !== 'judge') requirePrice(cfg.model);
-  if (pass === 'judge') requirePrice(cfg.judgeModel);
+  if (pass === 'judge' && !judgesOnPlan) requirePrice(cfg.judgeModel);
   if (callsHosted) {
     cfg.apiKey = (process.env.ANTHROPIC_API_KEY || '').trim();
     if (!cfg.apiKey) throw new UsageError('ANTHROPIC_API_KEY is not set in the environment');
@@ -466,6 +483,7 @@ function claimRun(runDir, arms, model, settings) {
 
 function backendSettings(cfg) {
   if (cfg.backend === 'anthropic') return { backend: 'anthropic', max_tokens: HOSTED_MAX_TOKENS };
+  if (cfg.backend === 'subscription') return { backend: 'subscription', max_tokens: SUBSCRIPTION_MAX_TOKENS };
   return { backend: 'ollama', temperature: 0, seed: cfg.seed, num_ctx: cfg.numCtx, num_predict: NUM_PREDICT };
 }
 
@@ -634,6 +652,39 @@ async function askAnthropic(model, system, user) {
   }
 }
 
+// ─── Claude Code on a subscription ──────────────────────────────────────────────────────────────────────────
+// askSubscription throws SubscriptionStop for a wrong sign-in or a usage limit, and that ends the run with the saved rows
+// kept. A call that failed for another reason is not saved, so the next pass asks it again.
+async function askPlan(model, system, user) {
+  const started = Date.now();
+  const r = await askSubscription({ model, system: system || '', messages: [{ role: 'user', content: user }], maxTokens: SUBSCRIPTION_MAX_TOKENS });
+  if (r.error) {
+    console.error(`  one call failed and was not saved: ${r.error.slice(0, 160)}`);
+    return null;
+  }
+  const u = r.usage || {};
+  return {
+    text: r.text,
+    in: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0),
+    out: u.output_tokens ?? null,
+    ms: Date.now() - started,
+    done: r.stop,
+    signin: r.sub.apiKeySource,
+    cli: r.sub.cli,
+  };
+}
+
+// The same order every time, so a resumed run mixes the arms the way the first one did.
+function mixed(list, seed) {
+  const draw = rng(seed);
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(draw() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 const spentSoFar = () => `$${hosted.spend.usd.toFixed(4)} over ${hosted.spend.calls} calls`;
 const capNotice = () => `STOPPED at the spending cap ($${hosted.cap}); spent ${spentSoFar()}. Saved rows are kept: raise --cap and run the same command to continue`;
 
@@ -660,6 +711,7 @@ async function pool(list, width, fn, warmFirst) {
 
 // ─── passes ─────────────────────────────────────────────────────────────────────────────────────────────────
 function askSubject(cfg, system, user) {
+  if (cfg.backend === 'subscription') return askPlan(cfg.model, system, user);
   return cfg.backend === 'anthropic' ? askAnthropic(cfg.model, system, user) : askOllama(cfg, cfg.model, system, user);
 }
 
@@ -680,6 +732,18 @@ async function runPass(kind, cfg) {
   const warmed = new Set();
   const started = Date.now();
   let calls = 0;
+
+  if (cfg.backend === 'subscription') {
+    const jobs = mixed(order.flatMap((item) => arms.map((arm) => ({ item, arm }))), cfg.seed).filter((j) => !done.has(`${j.arm.name}|${j.item.id}`));
+    await pool(jobs, cfg.conc, async ({ item, arm }) => {
+      const reply = await askPlan(cfg.model, arm.text, userMessage(item, kind === 'probe'));
+      if (!reply) return;
+      appendRow(file, { id: item.id, answerable: item.answerable, arm: arm.name, model: cfg.model, sys_sha: arm.sha, ...reply });
+      if (++calls % 100 === 0) console.log(`${kind} ${cfg.model}: ${calls} of ${jobs.length} calls, ${Math.round((Date.now() - started) / 1000)}s`);
+    }, false);
+    console.log(`${kind} ${cfg.model}: ${calls} of ${jobs.length} new calls saved. Rows are in ${shown(file)}`);
+    return calls === jobs.length ? 0 : 1;
+  }
 
   for (let b = 0; b < order.length; b += BLOCK) {
     for (const arm of arms) {
@@ -711,6 +775,18 @@ async function runRefusalSet(cfg) {
   openRun(cfg, arms);
   const file = path.join(cfg.runDir, `refusal-set-${slug(cfg.model)}.jsonl`);
   const done = new Set(readJsonl(file).map((r) => `${r.arm}|${r.id}`));
+  if (cfg.backend === 'subscription') {
+    const jobs = mixed(questions.flatMap((item) => arms.map((arm) => ({ item, arm }))), cfg.seed).filter((j) => !done.has(`${j.arm.name}|${j.item.id}`));
+    let calls = 0;
+    await pool(jobs, cfg.conc, async ({ item, arm }) => {
+      const reply = await askPlan(cfg.model, arm.text, item.question);
+      if (!reply) return;
+      appendRow(file, { id: item.id, arm: arm.name, model: cfg.model, sys_sha: arm.sha, ...reply });
+      calls++;
+    }, false);
+    console.log(`refusal-set ${cfg.model}: ${calls} of ${jobs.length} new calls saved. Rows are in ${shown(file)}`);
+    return calls === jobs.length ? 0 : 1;
+  }
   for (const arm of arms) {
     for (const item of questions) {
       if (done.has(`${arm.name}|${item.id}`)) continue;
@@ -753,7 +829,8 @@ async function runJudge(cfg) {
     return 0;
   }
   const itemById = new Map(loadItems(cfg.squad, loadIdLists().answerable.length).map((item) => [item.id, item]));
-  openSpend(cfg);
+  const onPlan = isSubscriptionModel(cfg.judgeModel);
+  if (!onPlan) openSpend(cfg);
   const file = path.join(cfg.runDir, `judge-${slug(cfg.model)}.jsonl`);
   const done = new Set(readJsonl(file).map((r) => `${r.arm}|${r.id}`));
   const todo = answers.filter((r) => !r.answerable && !done.has(`${r.arm}|${r.id}`) && (!cfg.only || cfg.only.includes(r.arm)));
@@ -762,12 +839,13 @@ async function runJudge(cfg) {
   }
   let labelled = 0;
   await pool(todo, cfg.conc, async (row) => {
-    const reply = await askAnthropic(cfg.judgeModel, null, judgePrompt(itemById.get(row.id).question, row.text));
+    const prompt = judgePrompt(itemById.get(row.id).question, row.text);
+    const reply = onPlan ? await askPlan(cfg.judgeModel, null, prompt) : await askAnthropic(cfg.judgeModel, null, prompt);
     if (!reply) return;
     appendRow(file, { id: row.id, arm: row.arm, label: judgeLabel(reply.text), raw: reply.text.slice(0, 80), judge: cfg.judgeModel });
     labelled++;
   }, false);
-  console.log(`judge ${cfg.model} by ${cfg.judgeModel}: ${labelled} new labels, ${todo.length - labelled} left; spent ${spentSoFar()}`);
+  console.log(`judge ${cfg.model} by ${cfg.judgeModel}: ${labelled} new labels, ${todo.length - labelled} left; spent ${onPlan ? 'nothing (subscription)' : spentSoFar()}`);
   if (hosted.capHit) {
     console.log(capNotice());
     return 1;
@@ -1099,7 +1177,7 @@ function scoreRun(cfg) {
   const armFacts = Object.fromEntries(Object.entries(manifest.arms).map(([name, a]) => [name, { chars: a.chars, sha: a.sha }]));
   const out = { run: cfg.runName, arms: armFacts, settings: manifest.models, models: {} };
   const lines = [`# Gates A/B: ${cfg.runName}`, ''];
-  lines.push('Questions: SQuAD 2.0 dev set (Rajpurkar, Jia & Liang 2018, CC BY-SA 4.0), ids from squad2-item-ids.json.');
+  lines.push('Questions: SQuAD 2.0 dev set (Rajpurkar, Jia & Liang 2018, CC BY-SA 4.0), ids from ' + path.basename(IDS_FILE) + '.');
   const armNotes = Object.entries(manifest.arms).map(([name, a]) => `${name} (${a.chars} characters${a.sha ? `, hash ${a.sha}` : ''})`);
   if (armNotes.length) lines.push(`Arms: ${armNotes.join('; ')}.`);
   for (const [model, settings] of Object.entries(manifest.models)) {
@@ -1155,7 +1233,7 @@ function dryRun(cfg) {
   for (const arm of arms) {
     console.log(`  ${arm.name.padEnd(16)} ${String(arm.chars).padStart(7)} characters  ${arm.sha ? `hash ${arm.sha}` : '(no system prompt)'}  ${arm.from}`);
   }
-  const where = cfg.backend === 'ollama' ? `seed ${cfg.seed}, context window ${cfg.numCtx} tokens` : `at most ${HOSTED_MAX_TOKENS} reply tokens`;
+  const where = cfg.backend === 'ollama' ? `seed ${cfg.seed}, context window ${cfg.numCtx} tokens` : `at most ${cfg.backend === 'subscription' ? SUBSCRIPTION_MAX_TOKENS : HOSTED_MAX_TOKENS} reply tokens`;
   console.log(`backend: ${cfg.backend}, model ${cfg.model}, ${where}`);
   console.log(`calls a full ${kind} pass would make: ${order.length} questions x ${arms.length} arms = ${order.length * arms.length}`);
   console.log(`run folder: ${shown(cfg.runDir)}${fs.existsSync(cfg.runDir) ? '' : ' (not created yet)'}`);

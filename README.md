@@ -1,6 +1,6 @@
 # Wick — The Flame-Carrier
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-12-03 · first written 2026-04-20*
 ### Drop-In Thinking Partner for Claude Code
 
 *Named for the wick that carries the flame. Wick gives a language model a memory folder, a framework library, a scored prediction ledger, and rules for using them.*
@@ -42,15 +42,36 @@ The install modes are below.
 
 ## What has been measured
 
-Most packages like this ship without numbers. Until v2.0.0 so did this one. Here is what we now know, and what we don't.
+Most packages like this ship without numbers. Until v2.0.0 so did this one. Here is what we now know, and what we don't. Square brackets hold 95% intervals. The results from November 30 on are from Claude Code on a subscription, not the API. The length of advice, decisions, calibration and the trial with models as raters were measured with v2.0.0 and not run again. The numbers given for v3.0.0 are for the file that ships.
 
-- **The loaded file is 89 lines, about 1,800 tokens on current Claude models.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
+**What Wick changes**
+
+- **The form of the reply.** On 30 requests for advice, Claude Opus 5.5 went from 347 words to 208 and from 9.9 bullet points to 2.5. The share of replies that passed the checks stayed the same.
+- **It says what it doesn't know, out loud.** On 50 new requests, 31 of the replies with Wick said what they didn't know, against 7 without it. This is a count of phrases, not a grade.
+- **Its memory, since v3.0.0.** The design through v2.0.0 lost to plain 150-word notes by 25 to 31 points in three readings. We rebuilt it around one short log about the person. On 48 histories it had never seen, the new design answered 77.1% right and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0]. Reading the same memories an hour apart moves a score by several points: an earlier reading, with a draft of the loaded file, gave 70.8% each. So Wick's memory is now about level with plain notes, and far better than it was: 38.2 points against the same yardstick [18.8, 56.9]. It does not show that Wick's memory beats plain notes.
+
+**What it doesn't change, as far as we can show**
+
+- **Decisions.** On 520 items each for Claude Haiku 5.5 and Opus 5.5, the five gates did not improve calibration, holding a right answer under pushback, spotting an ambiguous question, or avoiding decision traps. On two of those eight checks the whole file did worse than no file. The arms ran one after another, so part of any difference may be the hour. The verdict was set by a rule written first.
+- **A model's calibration.** Seeing its own resolved forecasts did not improve either model's Brier score. That says nothing about a person who keeps a ledger for months.
+- **How much of a question it answers.** On 30 research questions, plain Claude covered 99.7% of what was asked and Wick covered 96.7%, in half the words. Wick left no part out completely. It answered 11 of 140 parts only in part, where plain Claude had 1.
+
+**What nobody has measured yet**
+
+- **Whether people prefer it.** In a trial with models as raters, they chose plain Claude's longer replies about 85 times in 100. Models are known to favour length, and they are not people. The test with people is built (`benchmark/preference-ab.mjs`) and waits for real requests.
+- Anything over months of one person's real use.
+
+**What we learned about the loaded file**
+
+- **It is 94 lines, about 2,100 tokens on current Claude models.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
 - **The old file made Claude worse at one thing it was written for.** On 200 public reading questions, half of which cannot be answered from the passage, Claude Opus 5.5 declined 45% of the unanswerable ones with no system prompt and 30% with the v1.9.0 file (strict scoring by a second model). With the v2.0.0 file: 50%. With one plain sentence telling it to say "I don't know": 63%.
-- **So the shorter file removes the harm. It does not beat one sentence.** If all you want is a model that declines when the text lacks the answer, one sentence does it.
-- **Small local models mostly ignore long instruction files.** A 7B model showed the old file's habit of offering to log a gap in 2 of 300 answers. With the shorter file it declined all 14 of the package's own "you can't know this" questions; with the old one, 5.
-- **Not measured:** whether the gates improve advice or decisions, anything across sessions, and whether keeping a prediction ledger improves anyone's calibration. No ledger we know of, ours included, holds a resolved prediction yet.
+- **So the shorter file removed the harm. It did not beat one sentence.** If all you want is a model that declines when the text lacks the answer, one sentence does it.
+- **v3.0.0 ends with that sentence.** On 300 such questions, in the same minutes, Claude Opus 5.5 declined 49% of the unanswerable ones with the v3.0.0 file and 37% with v2.0.0's, and got as many of the answerable ones right. Another model graded this run than the one above, so compare only these two numbers with each other.
+- **A harmless-looking rewording broke the file on a small model.** Our first wording for v3.0.0 changed "I don't know. Here is how I'd find out." into "You don't know. Say how you would find out". Claude did as well as before. A 7B local model lost everything the file had given it, because it copies sentences and the sentence was gone. The release test caught it, and the repaired file passed on 400 questions nobody had looked at.
+- **Small local models mostly ignore long instruction files.** A 7B model showed the v1.9 file's habit of offering to log a gap in 2 of 300 answers.
+- **The same Claude, with the same file and settings, can behave differently an hour later.** One version showed its file names or level numbers in 16 of 30 replies, and about an hour later in 3 of the same 30. We now run every version in the same minutes, and we would distrust any comparison that didn't.
 
-The test, the tables and how to run it yourself are in [`benchmark/README.md`](benchmark/README.md).
+The tests, the tables and how to run them yourself are in [`benchmark/README.md`](benchmark/README.md).
 
 ---
 
@@ -143,7 +164,7 @@ What each tool reads on its own. Rows marked *checked* were read in that tool's 
 | **Gemini CLI** | Reads `GEMINI.md` by default; point its context file at `AGENTS.md`. It reads skills from `.gemini/skills` or `.agents/skills` and asks before activating one. *Skills path checked.* |
 | **Other tools that read `AGENTS.md`** | The bridge tells the agent to read `WICK.md` and `memory/index.md`. Commands work as text: the agent reads the command's file. We have not tested these tool by tool. |
 | **Chat interfaces and APIs** | Paste `WICK.md` as the system prompt. There is no file memory unless you paste that too. |
-| **Local models (Ollama, LM Studio)** | Paste `WICK.md` as the system prompt. It is about 1,300 tokens on a Qwen tokenizer and fits a 4,096-token window. Small models follow it less reliably than large ones: see `benchmark/README.md`. |
+| **Local models (Ollama, LM Studio)** | Paste `WICK.md` as the system prompt. It is about 1,500 tokens on a Qwen tokenizer and fits a 4,096-token window. Small models follow it less reliably than large ones: see `benchmark/README.md`. |
 
 Through v1.9.1 this section claimed more than we had checked, including that the full file "works with any local model". At Ollama's default 4,096-token window that file (about 5,800 Qwen tokens) did not fit and was cut. The v2.0.0 file fits.
 
@@ -190,9 +211,9 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 
 | File | Purpose |
 |------|---------|
-| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 89 lines |
+| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 94 lines |
 | `WICK.md` | The same text as `CLAUDE.md`, byte for byte, for Mode B. `tools/wick-mirror.mjs` writes it and CI checks it |
-| `AGENTS.md` | A short bridge for tools that read `AGENTS.md` (Codex reads it; others are listed under Portability). It points them to `WICK.md` and `memory/index.md` |
+| `AGENTS.md` | A short bridge for tools that read `AGENTS.md` (Codex reads it; others are listed under Portability). It points them to `WICK.md` and `memory/log.md` |
 | `KNOWLEDGE.md` | Framework library: philosophy, game theory, Bayes, Gigerenzer heuristics, decision science, biases, methodology, operationalized epistemic humility |
 | `GROWING-WICK.md` | Week-by-week guide to filling the memory folder |
 | `WICK-INTEGRATION.md` | Dev-facing integration guide — install modes, memory lifecycle, extensions, cross-runtime, debugging, privacy & security |
@@ -207,6 +228,7 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 | `tools/wick-selfcheck.mjs` | End-to-end checks for stepwise retrieval and superseding: throwaway memory layers, the real CLIs, no dependencies, no model |
 | `tools/wick-release-check.mjs` | Release gate — every surface that names the version (wick-meta, CHANGELOG, README, git tag; `--site` adds the build script + download page) must agree, or it exits 1 |
 | `tools/wick-ledger.mjs` | The prediction ledger as a program: `add`, `due`, `resolve`, `report`. Brier scores and baselines are computed by code, not by the model. Each entry has a stable `@id`, so `resolve @a3f9 true` reaches the same entry however many others were resolved first |
+| `tools/wick-log.mjs` | Adds a session's note to `memory/log.md`, and can only add: every earlier note is checked to be still there before the file is saved. `import` brings in an older folder's `memory/sessions/` (MEMORY-PROTOCOL.md §16) |
 | `tools/wick-mirror.mjs` | Keeps `WICK.md` identical to `CLAUDE.md` (`--check`, `--write`) |
 | `.claude-plugin/`, `hooks/`, `output-styles/` | The Claude Code plugin: manifest, marketplace entry, session-start ledger check, and Wick's rules as an output style |
 | `tools/wick-scrub.mjs` | Pre-commit secret scanner for `memory/` — catches API keys, tokens, credentials before you push |
@@ -216,6 +238,7 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 | `tools/wick-identity-audit.mjs` | Flags lines in `.md` files that tell the model it *is* an expert in something, which tend to make a model perform confidence it can't back; practice-based wording passes (run in CI) |
 | `tools/wick-public-readiness.mjs` | Scans for internal model identifiers, endpoints, codenames and role names before anything is published (run in CI) |
 | `tools/wick-observer.mjs` | A Claude Code PostToolUse hook that logs tool calls to `memory/.observations.jsonl` for the `wick-automate` skill to mine. No model, no network |
+| `memory/log.md` | Template: the running record, one short note per session, read first and whole |
 | `memory/about-you.md` | Template: who you are, your field, your preferences |
 | `memory/decisions.md` | Template: decision log with framework citations |
 | `memory/learning-journal.md` | Template: what Wick learns about working with you |
@@ -262,7 +285,7 @@ Sixteen slash commands. They ship as `.claude/commands/*.md` files (Claude Code 
 
 | Command | What It Does |
 |---------|-------------|
-| `/reflect` | End-of-session summary — updates all memory files, notes open questions |
+| `/reflect` | End of a session: one short note in `memory/log.md` about what you said, want and decided, and at most two other updates. Nothing is written without your yes |
 | `/calibrate` | Log a prediction with probability and resolve date |
 | `/decide [topic]` | Structured decision analysis through all five gates |
 | `/learn [topic]` | Teach Wick your domain — it asks questions and saves knowledge |
@@ -426,7 +449,7 @@ If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAIN
 
 ## Version & License
 
-**Version:** 2.0.0
+**Version:** 3.0.0
 **License:** [MIT](LICENSE) — fork it, modify it, run it commercially, build on it. That's the point.
 **Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see `LICENSE` for the trademark notice — nominative use is fine, branding a confusingly-similar derivative is not).
 **Training data:** Same MIT license. Fine-tune away — local, commercial, derivative, whatever suits you.

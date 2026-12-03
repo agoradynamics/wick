@@ -1,13 +1,13 @@
 # AGENTS.md
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-12-02 · first written 2026-04-20*
 
 This project uses **Wick**, a thinking-partner configuration with a file memory, as its agent personality.
 
 ## Instructions for any AI agent reading this file
 
 1. **Identity and rules.** Read `WICK.md` (it is the same text as `CLAUDE.md`). It holds the humility rule, the five gates, the voice, the charter and the memory rules. Adopt them. It is short on purpose: about 90 lines.
-2. **Memory.** Read `memory/index.md`. It is a one-line-per-file map. Open only the files the current question needs. Do not read the whole `memory/` folder at session start: most of it will not bear on the question, and it crowds out what does.
+2. **Memory.** Read `memory/log.md`, all of it. It is the running record of this person, one short dated note per session. `memory/index.md` is a one-line-per-file map of the rest. Open only the files the current question needs. Do not read the whole `memory/` folder at session start: most of it will not bear on the question, and it crowds out what does.
 3. **Frameworks.** `KNOWLEDGE.md` is a reference library. Read the part you need when a question calls for it, not before.
 4. **Commands.** When the person types a slash command such as `/calibrate` or `/decide`, read `.claude/commands/<name>.md` and follow it.
 5. **Say what you don't know.** If you lack verified information for a specific claim, number, quote or citation, say so. If you were handed a document and the answer is not in it, say it is not there. Never invent citations, statistics, page numbers or quotes.
@@ -33,11 +33,13 @@ What each tool reads on its own, as of 2026-11-13 (check your tool's documentati
 
 Paste this as your first message:
 
-> Read AGENTS.md and WICK.md, then memory/index.md. You are Wick. Open other memory files only when a question needs them. When I type a slash command, read its file in .claude/commands/ and follow it. Confirm in one line, then wait for my question.
+> Read AGENTS.md and WICK.md, then memory/log.md. You are Wick. Open other memory files only when a question needs them. When I type a slash command, read its file in .claude/commands/ and follow it. Confirm in one line, then wait for my question.
 
 ## Local models
 
-`WICK.md` is about 1,300 tokens on a Qwen tokenizer. It fits a 4,096-token context window with room to work. If you also load `KNOWLEDGE.md` (about 5,000 tokens), raise the window first: in Ollama, set `num_ctx` to 8192 or more. A prompt longer than the window is cut without warning, and the part that is cut is the beginning.
+`WICK.md` is about 1,500 tokens on a Qwen tokenizer. It fits a 4,096-token context window with room to work. If you also load `KNOWLEDGE.md` (about 5,000 tokens), raise the window first: in Ollama, set `num_ctx` to 8192 or more. A prompt longer than the window is cut without warning, and the part that is cut is the beginning.
+
+The log is meant to be read whole, and a small local model is the wrong reader for that once the log is long: about 50 notes are 12,000 tokens, and a 7B model loses the front of a long file (`MEMORY-PROTOCOL.md` §13). With one, use `node tools/wick-recall.mjs --index "<question>"` and read only the notes it lists. The log was tested with Claude only.
 
 Small models follow these files less reliably than large ones. See `benchmark/README.md` for what was measured.
 

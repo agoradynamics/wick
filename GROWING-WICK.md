@@ -1,6 +1,6 @@
 # Growing Wick — Your Week-by-Week Guide
 
-*Updated: 2026-11-18 · first written 2026-04-20*
+*Updated: 2026-12-02 · first written 2026-04-20*
 
 Wick can only use what is written in its `memory/` folder. This guide is a 30-day plan for filling that folder and trying the commands. Each week ends with checks you can make by opening your files.
 
@@ -30,14 +30,14 @@ When a session reaches a decision, a correction, a probability or something abou
 
 ### Days 6-7: First Reflection
 - Say `/reflect` at the end of a session.
-- Review what Wick wrote in `memory/sessions/`.
+- Review the note Wick added to `memory/log.md`.
 - **Edit anything that's wrong or incomplete.** The files are plain text, and Wick works from what they say.
 
 ### Week 1 Checkpoint
 - [ ] `memory/about-you.md` has your role, your field and at least one working preference
 - [ ] `memory/decisions.md` has at least one dated entry
 - [ ] `node tools/wick-ledger.mjs list` shows at least one prediction with a probability and a resolve-by date
-- [ ] `memory/sessions/` holds at least one summary
+- [ ] `memory/log.md` holds at least one note (`node tools/wick-log.mjs status`)
 - [ ] `memory/learning-journal.md` records at least one correction you made
 
 ---
@@ -66,7 +66,7 @@ A prediction that never resolves can't be scored. Pick resolve dates you will ac
 ### Start Editing Memory Directly
 Open `memory/learning-journal.md` and add things Wick missed: preferences, communication patterns, corrections. Date each entry.
 
-Wick does not read every memory file at the start of a session. It reads `memory/index.md` first and opens the files a question needs. Keep each file's row in the index accurate, because the row is what gets matched.
+Wick does not read every memory file at the start of a session. It reads `memory/log.md` whole, then opens the other files a question needs, using `memory/index.md` as the map. Keep each file's row in the index accurate, because the row is what gets matched.
 
 ### Week 2 Checkpoint
 - [ ] `memory/domain-knowledge.md` has entries in your own words

@@ -21,6 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openSpender, ask, batch, params, textOf, pool, askLocal, quietHours, rng, shuffle, readJsonl, appendJsonl, pairedBootstrap, PRICE } from './lib/hosted.mjs';
+import { isSubscriptionModel, askSubscription } from './lib/subscription.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
@@ -51,7 +52,9 @@ const waitQuiet = quietHours(val('--quiet-hours', null));
 // (budget forcing, as in Muennighoff et al. 2025, "s1"). The same rule applies in every arm. Hosted answers never
 // reached their 3,000-token limit in the first runs, so they get no follow-up.
 const FORCE_PROMPT = 'You have run out of space. Reply with one line only, your final answer: Probability: N%';
-const isLocal = MODEL && !PRICE[MODEL];
+// A model named cc:<id> runs through Claude Code on the subscription (lib/subscription.mjs): no money, so no cap.
+const isSub = isSubscriptionModel(MODEL);
+const isLocal = MODEL && !PRICE[MODEL] && !isSub;
 const ITEMS = path.join(RUN_DIR, 'items.jsonl');
 const ansFile = (m) => path.join(RUN_DIR, `answers-${m.replace(/[:/]/g, '_')}.jsonl`);
 
@@ -176,7 +179,7 @@ export function parseProbability(text) {
 // ─── answering, round by round ──────────────────────────────────────────────────────────────────────────────
 async function answer() {
   if (!MODEL) throw new Error('--answer needs --model');
-  const sp = isLocal ? null : openSpender(RUN_DIR, CAP, undefined, MODEL);
+  const sp = isLocal || isSub ? null : openSpender(RUN_DIR, CAP, undefined, MODEL);
   const items = readJsonl(ITEMS);
   if (!items.length) throw new Error('no items; run --build first');
   assertUniqueIds(items);
@@ -226,6 +229,18 @@ async function answer() {
         }
         save(j, text, r.stop, r.usage);
       }
+    } else if (isSub) {
+      // The ledger and the question go as one text, the two blocks joined by a blank line. A round that leaves any
+      // call unanswered stops the run, so a later round never sees a ledger with holes; a rerun resumes the round.
+      let failed = 0;
+      await pool(null, jobs, CONC, async (j) => {
+        const c = j.p.messages[0].content;
+        const content = Array.isArray(c) ? c.map((b) => b.text).join('\n\n') : c;
+        const r = await askSubscription({ model: MODEL, system: j.p.system?.[0]?.text, messages: [{ role: 'user', content }], maxTokens: MAX_TOKENS });
+        if (r.error) { failed++; save(j, null, null, null, r.error); return; }
+        save(j, r.text, r.stop, r.usage);
+      });
+      if (failed) { console.error(`STOPPED: ${failed} calls in round ${round} failed; rerun to finish the round`); process.exitCode = 1; return; }
     } else if (BATCH) {
       const res = await batch(sp, jobs.map((j) => ({ custom_id: j.key.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64), params: j.p })), `ledger:${MODEL}:round${round}`);
       if (!res) { console.error(`STOPPED at the cap: ${sp.summary()}`); process.exitCode = 1; return; }

@@ -2,7 +2,7 @@
 description: Quick state check — memory files, predictions, Brier score, last session
 ---
 
-*Updated: 2026-05-06 · first written 2026-05-06*
+*Updated: 2026-12-02 · first written 2026-05-06*
 
 Quick state check. Report:
 
@@ -10,6 +10,6 @@ Quick state check. Report:
 - Topics tracked in `memory/domain-knowledge.md`
 - Pending prediction count (from `memory/predictions.md`)
 - Resolved prediction count and running Brier score (from `memory/calibration.md`)
-- Last session date (from most recent file in `memory/sessions/`)
+- Number of session notes and the newest date (`node tools/wick-log.mjs status`). If `memory/sessions/` still holds files from before v3.0.0 that the log does not name, say so and offer `node tools/wick-log.mjs import --dry`
 
 Keep it terse. One line per metric.

@@ -1,6 +1,78 @@
 # Wick Changelog
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-12-03 · first written 2026-04-20*
+
+## v3.0.0 (2026-12-03) — The memory is one short log about the person, and the loaded file ends with one plain sentence
+
+Wick used to remember a session as a file of its own, plus updates to as many other files as it had earned. We tested that
+against plain notes, and plain notes won clearly. This release replaces it. It is a major version because it changes what is
+read first in every memory folder that is already installed.
+
+### The memory was measured, and rebuilt
+
+**Why.** On 72 public histories of about 50 sessions, v2.0.0's memory answered 25.0 points fewer questions right than one
+plain 150-word note per session [-40.3, -9.7]. A third of what it had written was the assistant's doubts about its own
+answers, 43% was some forty separate session files, and 4% was the file about the person.
+
+**What.** `memory/log.md` (new) holds one dated note per session, at most 150 words, about the person: what they told you,
+prefer, plan and changed, and what you gave them. The loaded file says to read it whole, first. `/reflect` offers that note,
+and then at most two other updates.
+
+**Measured.** On 48 fresh histories the new design scored 77.1% and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0].
+Against the same yardstick that is 38.2 points better than v2.0.0 [18.8, 56.9]. The rule was written first. An earlier reading
+of the same memories, with a draft of the loaded file, gave 70.8% each. "Beats plain notes" is not supported.
+`MEMORY-PROTOCOL.md` §16 has the limits.
+
+### `tools/wick-log.mjs` (new): add a note, never lose one
+
+**Why.** In 3 of the 48 test histories the model rewrote the log instead of adding to it, and lost 23 to 40 notes.
+
+**What.** `add`, `status` and `import`. It can only add, and it checks that every earlier byte is still there before it saves.
+
+### The loaded file ends with one plain sentence
+
+"If the information you are given does not contain the answer, say you don't know. Never guess or invent an answer."
+
+**Why.** Our first wording for v3.0.0 passed every check on Claude and failed the release test on a 7B local model: 8.0 points
+below v2.0.0 [-12.0, -4.0]. It had changed "I don't know. Here is how I'd find out." into the second person, and that model
+copies sentences from the file. Putting the old sentences back recovered less than half of the loss. The plain sentence as the
+last line recovered the rest. The same sentence near the top did not.
+
+**Measured.** Balanced score, v3.0.0 minus v2.0.0, by the script's phrase rule and by a judge model. The rule was at most 3
+points below on all of them.
+
+| Model and questions | Phrase rule | Judge |
+|---|---|---|
+| 7B local model, 400 questions nobody had looked at | +2.2 [-0.5, 5.5] | +5.0 [1.7, 8.5] |
+| 7B local model, the release test's 300 | +2.3 [0.0, 4.7] | +1.7 [-1.7, 5.3] |
+| Claude Opus 5.5, the release test's 300 | +2.7 [0.0, 5.3] | +7.0 [3.0, 11.0] |
+
+### Replies no longer show the machinery
+
+The three levels of knowing are now said as quoted sentences, with no numbers. Gate names and file names stay out of replies
+unless the person asks how Wick works. In 50 requests the new file showed them in none, and v2.0.0 in two. v2.0.0 had shown
+them in 16 of 30 replies on another evening: Claude's behaviour drifts between hours, so this shows that the new file is
+clean, not how large the repair is.
+
+### Fixed
+
+- **In a plugin install, `/calibrate` and `/review` used the wrong ledger.** The program looked for `memory/` beside itself, so a
+  prediction went into the plugin's own folder and not into the project. Both commands now name the project's file. If you
+  installed v2.0.0 as a plugin and logged predictions, look in the plugin's folder for `memory/predictions.md`.
+
+### Upgrading a folder you already use
+
+1. Copy in the new `CLAUDE.md` (or `WICK.md`), `.claude/commands/`, `tools/` and `memory/log.md`. Keep your other `memory/` files.
+2. Add the `log` row from the new `memory/index.md` to yours.
+3. Run `node tools/wick-log.mjs import --dry`, look at it, and run it again without `--dry`. It writes one short note for each file
+   in `memory/sessions/`, in date order, and leaves those files where they are.
+
+### The benchmark
+
+Two new tests (`pushback-ab.mjs`, `preference-ab.mjs`), and a way to run Claude through Claude Code on a subscription
+(`benchmark/lib/subscription.mjs`). `gates-ab.mjs` runs there too, and takes another question list with `--ids`, so that a
+wording can be worked on without using up the released questions. The results of the tests of decisions, memory and the ledger are in the README. Most of
+them are "not supported".
 
 ## v2.0.0 (2026-11-13) — A loaded file a quarter the size, tested before it shipped; the ledger becomes a program
 

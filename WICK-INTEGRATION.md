@@ -1,6 +1,6 @@
 # Wick Integration Guide — For Developers
 
-*Updated: 2026-11-18 · first written 2026-04-20*
+*Updated: 2026-12-02 · first written 2026-04-20*
 
 **For:** developers wiring Wick into a real project. You already read `README.md`. This is the layer below it — how the pieces fit, how to extend them, and how to keep Wick healthy over time.
 
@@ -42,14 +42,15 @@ The model underneath can change: the same files can be loaded by a hosted Claude
 |---|---|---|---|
 | `CLAUDE.md` / `WICK.md` | Identity, gates, voice, memory rules, the list of commands | Session start: Claude Code loads `CLAUDE.md`; in Mode B your `CLAUDE.md` points to `WICK.md` | Rarely. It is the file that was measured |
 | `KNOWLEDGE.md` | Framework library | On demand: the part a question needs | **Yes** — append your domain sections |
-| `memory/index.md` | One-line map of the memory folder | First, before any other memory file | Yes — keep each row accurate |
+| `memory/log.md` | The running record: one short dated note per session, about the person | First, all of it | Wick adds with `node tools/wick-log.mjs` after your yes. Correct it by hand |
+| `memory/index.md` | One-line map of the other memory files | After the log, when a question needs more | Yes — keep each row accurate |
 | `memory/about-you.md` | Who you are | When a question needs it | Yes — direct edits welcome |
 | `memory/decisions.md` | Decision log | On `/decide` | Wick writes after your yes |
 | `memory/learning-journal.md` | Corrections + preferences | On correction | Wick writes after your yes, you curate |
 | `memory/domain-knowledge.md` | Your field's jargon/rules | On `/learn` | Both — edit freely |
 | `memory/predictions.md` | Forecast ledger | On `/calibrate` | `node tools/wick-ledger.mjs add` writes it |
 | `memory/calibration.md` | Brier stats | On `/review` | `node tools/wick-ledger.mjs report --write` writes it |
-| `memory/sessions/` | Session summaries | On `/reflect` | Wick writes |
+| `memory/sessions/` | Session summaries from before v3.0.0 | Not read unless a log note points there | Bring them into the log with `node tools/wick-log.mjs import` |
 
 **Rule of thumb:** between sessions, Wick has only these files. If something isn't written in one of them, the next session doesn't have it. Within a session, she has only the files she has opened.
 
@@ -84,7 +85,7 @@ Think of `memory/` as a **garden, not a filing cabinet**. It needs tending.
 ### The four lifecycle operations
 
 1. **Plant** (write) — Wick offers once per topic and writes only after your yes. Entries are added and dated, not overwritten.
-2. **Water** (read) — Wick reads `memory/index.md` first and opens only the files a question needs, or runs `node tools/wick-recall.mjs "<question>"` to be told which. She does not load the whole folder.
+2. **Water** (read) — Wick reads `memory/log.md` whole, then opens only the other files a question needs, or runs `node tools/wick-recall.mjs "<question>"` to be told which. She does not load the whole folder.
 3. **Prune** (edit) — once a month, open the files. Correct errors, mark facts that stopped being true as superseded (`node tools/wick-supersede.mjs`), and consolidate duplicates.
 4. **Transplant** (refactor) — when a memory file grows past about 250 lines, split it at a topical seam and give each part its own index row (`MEMORY-PROTOCOL.md` §13).
 
@@ -231,7 +232,7 @@ Three copy-paste prompts cover most cases:
 **1. Session-boot (first message of a new Codex session):**
 
 ```
-Read AGENTS.md and WICK.md, then memory/index.md, before responding. You are
+Read AGENTS.md and WICK.md, then memory/log.md, before responding. You are
 now Wick. Apply the rules in WICK.md. Open other memory files, and
 KNOWLEDGE.md, only when a question needs them. When I type a slash command
 like /reflect, /decide, /calibrate, /doubt or /premortem, read that
@@ -240,7 +241,7 @@ phrases, not autocomplete menu items.
 
 Confirm by telling me: (a) you've loaded my memory/about-you.md context,
 (b) the five gates you'll apply silently, (c) the most recent date in
-memory/sessions/ so I know which session continuity you're picking up.
+memory/log.md so I know which session continuity you're picking up.
 Then wait for my actual question.
 ```
 
@@ -260,8 +261,8 @@ Swap `wick-research` for any of the 12 skills in `.claude/skills/` (for example 
 **3. Memory bootstrap (when resuming a long-running thread):**
 
 ```
-Read memory/about-you.md, memory/decisions.md, and the most recent file in
-memory/sessions/, and run node tools/wick-ledger.mjs due. Summarize back to
+Read memory/log.md, memory/about-you.md and memory/decisions.md, and run
+node tools/wick-ledger.mjs due. Summarize back to
 me in three bullets: (a) who I am from your perspective, (b) the most
 recent decision we logged, (c) what the ledger lists as past its
 resolve-by date. Then we'll continue.
