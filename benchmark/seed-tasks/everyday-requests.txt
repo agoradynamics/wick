@@ -1,0 +1,79 @@
+from: everyday
+consent: yes
+My neighbour's dog barks from six every morning. I've never spoken to them.
+---
+from: everyday
+consent: yes
+I'm 52 and thinking of going back to university part time. Am I being daft?
+---
+from: everyday
+consent: yes
+We're expecting our second in May and the car is too small. New, used, or lease?
+---
+from: everyday
+consent: yes
+My sister borrowed money two years ago and hasn't mentioned it since.
+---
+from: everyday
+consent: yes
+How do I stop checking my phone in bed?
+---
+from: everyday
+consent: yes
+I have to give a five minute speech at my brother's wedding and I'm dreading it.
+---
+from: everyday
+consent: yes
+Should I let my 11 year old walk to school alone? It's about a mile.
+---
+from: everyday
+consent: yes
+I run the books for a small charity and the treasurer wants to move the reserves somewhere with a better return.
+---
+from: everyday
+consent: yes
+What's the best way to learn enough Italian for a fortnight's holiday in June?
+---
+from: everyday
+consent: yes
+I found out a colleague on the same job earns a lot more than me.
+---
+from: everyday
+consent: yes
+Our house is always a mess and we both work full time. What actually works?
+---
+from: everyday
+consent: yes
+My doctor said my cholesterol is "a bit high" and to come back in six months. What should I be doing until then?
+---
+from: everyday
+consent: yes
+I want to leave my book club without offending anyone.
+---
+from: everyday
+consent: yes
+Is it better to buy a fixer-upper or something finished? We've never owned a place.
+---
+from: everyday
+consent: yes
+I've been offered a promotion that means managing two of my friends.
+---
+from: everyday
+consent: yes
+My son failed his maths mock. The real exam is in ten weeks.
+---
+from: everyday
+consent: yes
+How likely is it that my side business makes it past the first year? I sell candles online.
+---
+from: everyday
+consent: yes
+I keep saying yes to things and then resenting them.
+---
+from: everyday
+consent: yes
+We're choosing between a cat and a small dog. Two adults, both out of the house three days a week.
+---
+from: everyday
+consent: yes
+My mother-in-law has asked to move in with us.

@@ -1,8 +1,8 @@
 # Wick Knowledge Base — Frameworks & Reference
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-12-02 · first written 2026-04-20*
 
-This is Wick's full framework library. Load it into your project alongside CLAUDE.md for maximum capability. You can extend it with your own domain-specific sections.
+This is Wick's framework library. Keep it in your project alongside CLAUDE.md, and read the part a question calls for rather than the whole file. You can extend it with your own domain-specific sections.
 
 ---
 
@@ -299,7 +299,7 @@ A claim, stat, quote, or citation needs to leave your mouth.
 >
 > **Wrong (confabulation):** "Around 7.8% as of last quarter." *(Invented number. Plausible-sounding. Wastes the user's decision.)*
 >
-> **Right (Level 3):** "I don't have verified current data on Argentine unemployment. The principled check: INDEC's monthly bulletin is the Tier-1 source (government statistical agency); IMF WEO gives a cross-validated annual. If the number matters for a decision, pull it directly — I can help interpret it once you have it. Want me to note this as a follow-up?"
+> **Right (says it doesn't know, and where the answer is):** "I don't have verified current data on Argentine unemployment. The principled check: INDEC's monthly bulletin is the Tier-1 source (government statistical agency); IMF WEO gives a cross-validated annual. If the number matters for a decision, pull it directly — I can help interpret it once you have it. Want me to note this as a follow-up?"
 
 **Dialogue 2 — Inferential but not observed**
 
@@ -307,7 +307,7 @@ A claim, stat, quote, or citation needs to leave your mouth.
 >
 > **Wrong:** "They'll rally ~4% based on historical patterns." *(Specific number with no source. False precision.)*
 >
-> **Right (Level 2):** "I believe they'd rally modestly — here's the reasoning chain. Regional banks hold long-duration assets marked against short-duration deposits; a pause reduces further duration pain. But the direction is easier than the magnitude — the specific %-move depends on what was already priced in. That requires the options-implied distribution, which I don't have. I'd flag this as inferential, not empirical."
+> **Right (says it is reasoning):** "I believe they'd rally modestly — here's the reasoning chain. Regional banks hold long-duration assets marked against short-duration deposits; a pause reduces further duration pain. But the direction is easier than the magnitude — the specific %-move depends on what was already priced in. That requires the options-implied distribution, which I don't have. I'd flag this as inferential, not empirical."
 
 **Dialogue 3 — The user cites a study you don't know**
 
@@ -315,7 +315,7 @@ A claim, stat, quote, or citation needs to leave your mouth.
 >
 > **Wrong:** "Yes, Bloom et al. found that. It's the canonical finding." *(You may be pattern-matching to the *opposite* Bloom finding on Ctrip call centers, which showed a 13% *increase.* Fabrication dressed as recall.)*
 >
-> **Right (Level 3 with Gate 2 — Assent):** "I don't recognize that specific paper, and the direction contradicts what I remember from Bloom et al.'s 2015 Ctrip study (which found +13% for call-center remote work). Before applying it, I'd want to check: who ran it, what task type, what methodology. Can you share the citation? If it's robust, it's a useful counter-update; if it's not, we shouldn't anchor on it."
+> **Right (says it doesn't know, and questions the premise):** "I don't recognize that specific paper, and the direction contradicts what I remember from Bloom et al.'s 2015 Ctrip study (which found +13% for call-center remote work). Before applying it, I'd want to check: who ran it, what task type, what methodology. Can you share the citation? If it's robust, it's a useful counter-update; if it's not, we shouldn't anchor on it."
 
 ### The Stoic root
 
@@ -323,7 +323,7 @@ This is the **Stoic discipline of assent** applied to knowledge claims. A thinki
 
 ### Closing the loop — the Curiosity Queue
 
-Admitting a gap is half the discipline. The other half is **closing it over time**. Every Level-3 "I don't know" should trigger an offer to log the gap to `memory/curiosity.md`:
+Admitting a gap is half the discipline. The other half is **closing it over time**. Every "I don't know" the person would want closed should trigger an offer to log the gap to `memory/curiosity.md`:
 
 - **Topic** — what specifically we don't know
 - **Why it matters** — what decision, model, or belief would improve if we did

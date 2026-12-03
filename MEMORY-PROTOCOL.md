@@ -1,6 +1,6 @@
 # Wick Memory Protocol — The Single-Writer Rule
 
-*Updated: 2026-11-13 · first written 2026-06-27*
+*Updated: 2026-12-03 · first written 2026-06-27*
 
 **For:** anyone running Wick inside a host that keeps its *own* memory (Claude Code's
 auto-memory, Cursor's memory, IDE-level "project memory"). This is the layer below
@@ -133,6 +133,7 @@ foreign memory.
 | `wick-consolidate-memory` (skill) | Cross-layer fold: read both stores, propose keep/merge/discard into owned files | content hygiene |
 | `tools/wick-path-audit.mjs` | Fail loud on absolute paths in portable files | portability |
 | `/audit`, `/status` | Content hygiene and state snapshot *within* `memory/` (unchanged) | existing |
+| `tools/wick-log.mjs` | Add a session's note to `memory/log.md`, and only add (§16) | recording |
 
 `/checkup` answers "is my wiring sound?"; `/audit` answers "are my memories clean?";
 `/sync` answers "pull what the host captured back into the folder I own." Different
@@ -216,7 +217,7 @@ would actually ask about — not as tidy topic labels.
 4. a **local** model (ollama, default `qwen2.5:7b`) answers from those three sources under a grounding prompt ("if they
    do not contain the answer, say so").
 
-No API key, no spend, and nothing leaves the machine.
+No API key and no spend. Nothing leaves the machine unless `OLLAMA_HOST` names a server on another one.
 `node tools/wick-ask.mjs "<question>"` · `--sources` shows what it read · `--dry` is retrieval only.
 
 **Measured end to end, on a real 57-file memory layer**, with 48 questions verified against it before anything ran:
@@ -750,7 +751,7 @@ that depends on a model remembering arithmetic is not a ledger.
 |---|---|
 | `add "<claim>" --p 70 --by 2026-12-01` | appends a pending entry; refuses a missing probability, an impossible date or a duplicate |
 | `due` | lists pending entries whose resolve-by date has passed |
-| `resolve <n> true|false` | computes the Brier score and moves or completes the entry |
+| `resolve @<id> true|false` | computes the Brier score and moves or completes the entry. The @id (shown by `list` and `due`) stays the same when other entries resolve; a plain number `<n>` also works but shifts |
 | `report [--write]` | mean Brier beside two no-skill baselines on the same entries, and hit rate per bucket |
 
 It reads the template's bullet records and the heading records models also write (`## 2026-11-01 — claim` followed
@@ -772,3 +773,58 @@ The plugin runs it at session start (`hooks/hooks.json`). For a folder install, 
 
 **Not measured.** Whether keeping a ledger improves anyone's calibration over time. That needs resolved predictions,
 and there are none yet. The program makes the measurement possible; it is not the measurement.
+
+---
+
+## 16. The log: one short note per session, about the person
+
+**Why.** Through v2.0.0 a session was remembered as a file of its own in `memory/sessions/`, with updates to as many
+other files as it had earned, and the loaded file said to read `index.md` and open only what a question needs. We tested
+that on public data (LongMemEval_S, 72 histories of about 50 sessions, Claude Haiku 5.5 writing and reading). It lost to
+a plain 150-word note per session, all read at once, by 30.6 points [-44.4, -15.3], and by 25.0 [-40.3, -9.7] when both were
+read a second time. Looking inside the 72 folders showed why:
+
+- A third of the memory was `curiosity.md` and `failure-log.md`: the assistant's doubts about its own answers. `about-you.md`
+  was 4%.
+- Another 43% was some forty separate session files, and the model opened about three files per question. In 12 of 27 wrong
+  answers whose right answer is short enough to search for, that answer was in the folder all the same.
+
+**What.** `memory/log.md` holds one dated note per session, at most 150 words, about the person: what they told you,
+prefer, plan and changed, and what you gave them. It is read whole, first. At most two other files are updated in a session,
+and only when the session earned it.
+
+**Measured.** On 48 histories that no version had seen, the new design scored 77.1% and plain notes 66.7%: a difference of
++10.4 [-2.1, 25.0]. Set against the old design's gap to plain notes on the 72, read in the same minutes, that is 38.2 points
+better [18.8, 56.9]. The rule was written before the new design had written anything.
+
+These memories were read twice. The first reading used a draft of the loaded file and gave 70.8% for both, a difference of 0.0
+[-12.5, 12.5] and 25.0 points better than the old design [5.6, 44.4]. The files of the memory and `/reflect` did not change in
+between. The numbers above are the ones for the loaded file that ships.
+
+**Add, never rewrite.** One file that holds everything can lose everything. In 3 of the 48 test histories the model
+rewrote the log instead of adding to it, lost 23 to 40 notes, and then got that history's question wrong. So the log
+has a program, and the program can only add:
+
+| Command | What it does |
+|---|---|
+| `node tools/wick-log.mjs add "<topic>" "<bullet>" ...` | adds one note at the end, dated today. Refuses more than 150 words. `-` reads the bullets from standard input |
+| `node tools/wick-log.mjs status` | how many notes, how long, the newest date |
+| `node tools/wick-log.mjs import [--dry]` | for a folder from before v3.0.0: one short note for each file in `memory/sessions/`, in date order |
+
+Installed as a plugin, the tools are not in the project: add `--memory memory`, or the note goes to the plugin's own folder.
+
+A fact that changed is written in the new note ("was <old value>"). The old note stays, and the later one holds.
+
+**Honest limits.**
+
+- The difference is between two sets of different histories. Each design is compared with plain notes on its own set.
+- "Better than plain notes" is not shown: both intervals include 0.
+- The 48 memories were written with a draft of the loaded file. Only the reading was repeated with the file that ships.
+- It was tested with Claude Haiku 5.5 through Claude Code, on made-up histories of 42 to 55 sessions, not on anyone's real use.
+- Nothing past about 50 notes and 47 KB has been tested. The program says so when a log passes 60 KB. Move the oldest year to
+  `log-<year>.md` with its own index row.
+- A small local model is the wrong reader for a file read whole (§13). Give it `wick-recall --index` instead.
+- The program protects the notes it adds. It cannot stop a model or an editor from rewriting the file. Keep `memory/` under
+  version control.
+- The tested writer had no program: it wrote the file itself. The program was added after the test, because of what the
+  test showed.

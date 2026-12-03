@@ -2,7 +2,7 @@
 
 *Updated: 2026-11-13 · first written 2026-08-01*
 
-The map of this agent's memory. **Read this first, then open only the file(s) you need** — do not
+The map of this agent's memory. **Read `log.md` whole, then open only the other file(s) you need** — do not
 load the whole layer to answer one question. That is the context bulge, and it is avoidable.
 
 **Faster path (zero model tokens):** `node tools/wick-recall.mjs "<what you need>"` names the top
@@ -21,6 +21,7 @@ one line each (8 by default), and `--get <id>` reads only the ones you pick. An 
 > from 84% → **91% recall@2**. A lazy row is the single biggest cause of a bad lookup.
 
 ## Core
+- [log](log.md) — the running record, one short note per session: what this person told you, prefers, plans and changed, and what you gave them. Read this first, whole (2026-12-01)
 - [about-you](about-you.md) — who the human is: name, role, field, working style, preferences (2026-08-03)
 - [domain-knowledge](domain-knowledge.md) — field-specific knowledge Wick has learned in conversation (2026-08-03)
 - [decisions](decisions.md) — dated decision log: what we decided, why we decided it, the framework and tradeoffs behind each choice (2026-04-20)

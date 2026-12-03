@@ -14,6 +14,8 @@
 //   6. the prediction ledger (wick-ledger): both entry shapes parse, the Brier arithmetic and the two baselines are
 //      right on fixed numbers, the due check and its --hook form behave, every refusal leaves the disk as it was, and a
 //      block the parser cannot read is reported and never touched
+//   7. the session log (wick-log): a note is only ever added, the notes before it stay byte for byte, every refusal leaves
+//      the disk as it was, and an older folder's sessions/ files are brought in once, in date order
 //
 // Exit 0 = every check passed, 1 = a check failed.
 //   node tools/wick-selfcheck.mjs
@@ -595,15 +597,28 @@ Running accuracy metrics across all resolved predictions.
   check('--hook prints nothing at all and exits 0 when nothing is due, when the file is missing, and when it cannot be read',
         [h0, h1, h2].every(r => r.code === 0 && r.out === '' && r.err === ''), [h0, h1, h2].map(r => `exit ${r.code}\n${r.out}${r.err}`).join('\n--\n'));
   const h3 = L(['due', '--hook', '--on', '2026-11-30'], base), hl = h3.out.trimEnd().split('\n');
-  check('--hook names each due claim with its number and ends with one line: ask the person, then run resolve <n> true|false',
-        h3.code === 0 && hl.length === 4 && h3.out.includes('1. "The vendor contract renews before October"') &&
-        h3.out.includes('3. "The release ships in November"') && !h3.out.includes('audit') &&
-        /^Ask the person/.test(hl[3]) && hl[3].includes('`node tools/wick-ledger.mjs resolve <n> true|false`'), h3.out + h3.err);
+  check('--hook names each due claim with its @id and ends with one line: ask the person, then run resolve @<id> true|false',
+        h3.code === 0 && hl.length === 4 && /@[0-9a-f]{4} "The vendor contract renews before October"/.test(h3.out) &&
+        /@[0-9a-f]{4} "The release ships in November"/.test(h3.out) && !h3.out.includes('audit') &&
+        /^Ask the person/.test(hl[3]) && hl[3].includes('`node tools/wick-ledger.mjs resolve @<id> true|false`'), h3.out + h3.err);
   const many = put(path.join(TMP, 'ledger-many'), { 'predictions.md': '# P\n\n## Pending\n\n' + Array.from({ length: 8 }, (_, i) =>
     `- **Date:** 2026-01-0${i + 1}\n- **Claim:** Claim number ${i + 1}\n- **Probability:** 50%\n- **Resolve by:** 2026-02-0${i + 1}\n- **Status:** pending\n`).join('\n') + '\n## Resolved\n' });
   const h4 = L(['due', '--hook', '--on', '2026-03-01'], many), ml = h4.out.trimEnd().split('\n');
   check('--hook with 8 due shows 5 and "and 3 more", in 8 lines (the limit is 12)',
-        h4.code === 0 && ml.length === 8 && ml.filter(l => /^\s+\d+\. "/.test(l)).length === 5 && ml[6].trim() === 'and 3 more', h4.out);
+        h4.code === 0 && ml.length === 8 && ml.filter(l => /^\s+@[0-9a-f]{4,12} "/.test(l)).length === 5 && ml[6].trim() === 'and 3 more', h4.out);
+  // The bug the ids fix (2026-11-18): numbers come from the list as it is now, so "resolve 2" right after "resolve 1"
+  // reaches what was #3. An @id names the same entry before and after.
+  const ids = put(path.join(TMP, 'ledger-ids'), { 'predictions.md': '# P\n\n## Pending\n\n' + ['A', 'B', 'C'].map((c, i) =>
+    `- **Date:** 2026-01-0${i + 1}\n- **Claim:** Claim ${c}\n- **Probability:** 50%\n- **Resolve by:** 2026-02-01\n- **Status:** pending\n`).join('\n') + '\n## Resolved\n' });
+  const idOf = (c) => json(L(['list', '--json'], ids))?.pending.find(e => e.claim === `Claim ${c}`)?.id;
+  const idB = idOf('B'), idB2 = (L(['resolve', '1', 'true', '--on', '2026-02-02'], ids), idOf('B'));
+  const rbId = L(['resolve', `@${idB}`, 'false', '--on', '2026-02-02'], ids);
+  const after = json(L(['list', '--json'], ids));
+  check('an @id names the same entry after another entry is resolved, and resolve @id reaches it (numbers shift, ids do not)',
+        !!idB && idB === idB2 && rbId.code === 0 && after?.resolved.some(e => e.claim === 'Claim B' && e.outcome === false) &&
+        after?.pending.length === 1 && after.pending[0].claim === 'Claim C', `${idB} ${idB2}\n${rbId.out}${rbId.err}`);
+  const rx = L(['resolve', '@ffff', 'true'], ids);
+  check('resolve @id with an id no entry has exits 1 and writes nothing', rx.code === 1 && /no entry with id @ffff/.test(rx.err), rx.out + rx.err);
   const dm = L(['due'], path.join(TMP, 'no-such-ledger')), lm = L(['list'], path.join(TMP, 'no-such-ledger'));
   check('a missing ledger is UNREACHABLE, never "nothing due": due still exits 0 and says it could not check; list exits 2',
         dm.code === 0 && !/nothing is due/.test(dm.out) && /UNREACHABLE/.test(dm.err) && lm.code === 2 && /UNREACHABLE/.test(lm.err), dm.out + dm.err + lm.err);
@@ -806,6 +821,81 @@ Running accuracy metrics across all resolved predictions.
   const said = seen.join('\n') + inside(cal) + inside(cc.replace(/\r/g, ''));
   check(`nothing the ledger printed or wrote grades a score or names a skill bar (${seen.length / 2} runs)`, said.length > 5000 && !BAR.test(said),
         (said.match(BAR) || [])[0]);
+}
+
+// ─── 7. the session log ────────────────────────────────────────────────────
+console.log('\n7. wick-log: notes are added, never lost');
+{
+  const tpl = { 'log.md': fs.readFileSync(path.join(ROOT, 'memory', 'log.md'), 'utf8'), 'index.md': fs.readFileSync(path.join(ROOT, 'memory', 'index.md'), 'utf8') };
+  const G = (a, dir, input) => {
+    const r = spawnSync(process.execPath, [path.join(HERE, 'wick-log.mjs'), ...a], { cwd: ROOT, encoding: 'utf8', input, env: { ...process.env, WICK_MEMORY: dir } });
+    return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
+  };
+  const undated = (s) => s.replace(/^\*Updated: \d{4}-\d{2}-\d{2}/m, '*Updated: D');
+  const lg = put(path.join(TMP, 'log'), tpl);
+  const s0 = G(['status'], lg);
+  check('the shipped template holds no note: its example is not counted', s0.code === 0 && /^wick-log: 0 notes/.test(s0.out), s0.out + s0.err);
+  const a1 = G(['add', 'garden plan', 'Wants a raised bed, 4 by 8 ft', '- Budget is $300', '--date', '2026-09-01'], lg);
+  const t1 = read(lg, 'log.md');
+  check('add: a dated heading and bullets at the end, and everything before them as it was',
+        a1.code === 0 && undated(t1).startsWith(undated(tpl['log.md'])) && t1.endsWith('\n\n## 2026-09-01: garden plan\n- Wants a raised bed, 4 by 8 ft\n- Budget is $300\n'), a1.err + t1);
+  const a2 = G(['add', 'from a pipe', '-', '--date', '2026-09-02'], lg, '- one\n\n* two\n');
+  const t2 = read(lg, 'log.md');
+  check('add from standard input: the first note is still there, byte for byte', a2.code === 0 && undated(t2).startsWith(undated(t1)) && t2.endsWith('## 2026-09-02: from a pipe\n- one\n- two\n'), a2.err + t2);
+  const row = read(lg, 'index.md').match(/\]\(log\.md\).*\((\d{4}-\d{2}-\d{2})\)/)?.[1];
+  check(`the log's Updated stamp and its index.md row moved to today (${TODAY})`, t2.match(/^\*Updated: (\S+)/m)?.[1] === TODAY && row === TODAY, row);
+  const le = entries('log.md', t2);
+  check('wick-recall reads the notes as entries', ['garden', 'pipe'].every(w => le.some(e => e.id.includes(w))), le.map(e => e.id).join('\n'));
+
+  const held = snap(lg);
+  const long = Array(151).fill('word').join(' ');
+  const refusals = [
+    ['a note over 150 words', ['add', 'x', long], 1], ['a future date', ['add', 'x', 'y', '--date', '2999-01-01'], 1],
+    ['a date that does not exist', ['add', 'x', 'y', '--date', '2026-02-31'], 2], ['a heading inside a bullet', ['add', 'x', '## 2026-01-01: not a note'], 1],
+    ['a comment inside a bullet', ['add', 'x', 'hidden <!-- from here'], 1], ['no bullet', ['add', 'x'], 2], ['an unknown flag', ['add', 'x', 'y', '--force'], 2],
+    ['an unknown command', ['rewrite'], 2], ['--dry', ['add', 'x', 'y', '--dry'], 0],
+  ];
+  const bad = refusals.map(([what, a, code]) => [what, code, G(a, lg)]).filter(([, code, r]) => r.code !== code).map(([w, c, r]) => `${w}: exit ${r.code}, expected ${c}\n${r.err}`);
+  const same = JSON.stringify(snap(lg)) === JSON.stringify(held);
+  check(`every refusal exits as documented and --dry writes nothing; the disk is byte-identical after all ${refusals.length}`, !bad.length && same, bad.join('\n') + (same ? '' : '\nthe disk changed'));
+
+  const open = put(path.join(TMP, 'log-open'), { 'log.md': '# Log\n\n## 2026-01-01: a\n- b\n\n<!-- never closed\n' });
+  const o0 = read(open, 'log.md'), o = G(['add', 'x', 'y'], open);
+  check('a log that ends inside a comment is refused, not written into', o.code === 1 && read(open, 'log.md') === o0, o.err);
+  const cr = put(path.join(TMP, 'log-crlf'), { 'log.md': '# Log\r\n\r\n*Updated: 2026-01-01 · first written 2026-01-01*\r\n\r\n## 2026-01-01: a\r\n- b' });
+  const c = G(['add', 'second', 'y', '--date', '2026-01-02'], cr), ct = read(cr, 'log.md');
+  check('a CRLF log with no last newline stays CRLF and keeps its last bullet', c.code === 0 && !/[^\r]\n/.test(ct) && ct.endsWith('- b\r\n\r\n## 2026-01-02: second\r\n- y\r\n'), JSON.stringify(ct));
+  const none = put(path.join(TMP, 'log-none'), { 'index.md': '# Memory Index\n\n## Core\n' });
+  const n = G(['add', 'first', 'y', '--date', '2026-01-02'], none);
+  check('no log yet: the first add makes one, and says its index row is missing', n.code === 0 && read(none, 'log.md').startsWith('# Log\n') && n.out.includes('no row for log.md'), n.out + n.err);
+
+  const proj = put(path.join(TMP, 'log-project', 'memory'), tpl), other = snap(lg);
+  const pm = spawnSync(process.execPath, [path.join(HERE, 'wick-log.mjs'), 'add', 'in the project', 'y', '--memory', 'memory'],
+                       { cwd: path.dirname(proj), encoding: 'utf8', env: { ...process.env, WICK_MEMORY: lg } });
+  const gone = G(['add', 'x', 'y', '--memory', path.join(TMP, 'no-such-folder')], lg);
+  check('--memory names the folder, over WICK_MEMORY; a folder that is not there is refused',
+        pm.status === 0 && read(proj, 'log.md').includes(': in the project\n- y') && JSON.stringify(snap(lg)) === JSON.stringify(other) &&
+        gone.code === 2 && /UNREACHABLE/.test(gone.err), pm.stderr + gone.err);
+
+  const old = put(path.join(TMP, 'log-old'), {
+    ...tpl,
+    'sessions/2026-03-02-billing.md': '# Billing\n\n*Updated: 2026-03-02 · first written 2026-03-02*\n\n## Decided\n- Moved to annual billing at $480\n',
+    'sessions/2026-01-15-kickoff.md': `# Kickoff\n\n${Array(400).fill('detail').join(' ')}\n`,
+    'sessions/scratch.md': 'no date in the name\n',
+  });
+  G(['add', 'already here', 'a note from February', '--date', '2026-02-01'], old);
+  const b0 = read(old, 'log.md'), files0 = walk(path.join(old, 'sessions')).map(p => fs.readFileSync(p, 'utf8')).join('|');
+  const im = G(['import'], old), b1 = read(old, 'log.md'), again = G(['import'], old), b2 = read(old, 'log.md');
+  const order = [...b1.matchAll(/^## (\d{4}-\d{2}-\d{2}): (.*)$/gm)].map(m => m[1] + ' ' + m[2]);
+  check('import: each dated session file becomes one note, in date order among the notes already there',
+        im.code === 0 && JSON.stringify(order) === JSON.stringify(['2026-01-15 kickoff', '2026-02-01 already here', '2026-03-02 billing']) && b1.includes('annual billing at $480'), im.err + order.join('\n'));
+  check('import: nothing already in the log is lost, long summaries are cut, every note names its file, and the old files are untouched',
+        kept(b0, b1) && (b1.match(/detail/g) || []).length === 120 && b1.includes('](sessions/2026-01-15-kickoff.md)') && im.out.includes('skipped scratch.md') &&
+        walk(path.join(old, 'sessions')).map(p => fs.readFileSync(p, 'utf8')).join('|') === files0, im.out + b1);
+  check('import a second time adds nothing', again.code === 0 && b2 === b1 && /0 notes added/.test(again.out), again.out);
+  const huge = put(path.join(TMP, 'log-huge'), { 'log.md': '# Log\n\n' + Array.from({ length: 90 }, (_, i) => `## 2025-01-01: n${i}\n- ${'words here '.repeat(70)}\n`).join('\n') });
+  const h = G(['status'], huge);
+  check('a log longer than anything that was tested says so', h.code === 0 && /tested up to about 50 sessions/.test(h.out), h.out);
 }
 
 if (!keep) fs.rmSync(TMP, { recursive: true, force: true });

@@ -1,10 +1,10 @@
 name: public-readiness
 
-# Runs the public-readiness scanner on every PR + every push to main.
-# Catches internal-vocabulary leaks (model identifiers, infrastructure
-# endpoints, internal codenames, role names) before they reach customers.
-#
-# Companion workflow to `secrets-scan.yml` (catches credentials).
+# Runs on every PR + every push to main: the public-readiness scanner
+# (internal-vocabulary leaks: model identifiers, infrastructure endpoints,
+# internal codenames, role names), the secrets scanner, the identity-claim
+# audit, the WICK.md mirror check, the path and freshness audits, a parse
+# check of the benchmark scripts, and the tools' self-check.
 
 on:
   pull_request:
@@ -39,6 +39,15 @@ jobs:
 
       - name: WICK.md mirrors CLAUDE.md
         run: node tools/wick-mirror.mjs --check
+
+      - name: No absolute paths in memory or config
+        run: node tools/wick-path-audit.mjs
+
+      - name: Memory files dated and the index agrees
+        run: node tools/wick-freshness-audit.mjs
+
+      - name: Benchmark scripts parse
+        run: for f in benchmark/*.mjs benchmark/lib/*.mjs; do node --check "$f"; done
 
       - name: Run the tools' self-check
         run: node tools/wick-selfcheck.mjs

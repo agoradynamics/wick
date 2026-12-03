@@ -1,6 +1,6 @@
 # Wick Portability Procedure
 
-*Updated: 2026-06-28 · first written 2026-06-27*
+*Updated: 2026-12-02 · first written 2026-06-27*
 
 Make a Wick-based agent fully portable between machines by folder copy. This is the
 operational companion to `MEMORY-PROTOCOL.md`: the protocol states the single-writer
@@ -160,7 +160,7 @@ and nothing listed-but-missing; exclude archive folders.
 Add a Memory Protocol section:
 - **Session-start loading** — which files load always vs on demand, by mode/lane if
   applicable. Deterministic, not "hope auto-recall surfaces it." Since `CLAUDE.md` is always
-  loaded, an explicit "read `index.md` first" is *more* reliable than auto-recall — which is
+  loaded, an explicit "read `log.md` first" is *more* reliable than auto-recall — which is
   what makes disabling safe.
 - **Feedback capture** — where a new correction goes; update existing entries, don't spawn files.
 - **Write discipline** — read before writing; one file per topic not per event; add an index

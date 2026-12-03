@@ -1,6 +1,6 @@
 # Wick Integration Guide — For Developers
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-12-02 · first written 2026-04-20*
 
 **For:** developers wiring Wick into a real project. You already read `README.md`. This is the layer below it — how the pieces fit, how to extend them, and how to keep Wick healthy over time.
 
@@ -10,7 +10,7 @@ If `GROWING-WICK.md` is "how to become a power user," this is "how to set Wick u
 
 ## 1. Mental Model
 
-Wick is not software. She is a **configuration pattern** that turns a general-purpose language model into a persistent, framework-grounded thinking partner.
+Wick is mostly configuration: plain files that give a general-purpose language model a set of rules, a framework library and a file memory. The programs in `tools/` do the parts a model should not do from memory, such as scoring the prediction ledger and routing a question to the right memory file.
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -18,17 +18,21 @@ Wick is not software. She is a **configuration pattern** that turns a general-pu
 │                  Gemini, local model)       │
 │  OPERATING     = CLAUDE.md / WICK.md / the  │
 │    SYSTEM        subagent file — identity,  │
-│                  gates, voice, commands     │
+│                  gates, voice, memory rules │
+│  COMMANDS      = .claude/commands/*.md —    │
+│                  one file per command       │
 │  REFERENCE     = KNOWLEDGE.md — static      │
 │    LIBRARY       framework library          │
 │  STATE         = memory/*.md — what Wick    │
 │                  knows about YOU            │
+│  TOOLS         = tools/*.mjs — ledger,      │
+│                  recall, scanners           │
 └─────────────────────────────────────────────┘
 ```
 
-The substrate changes (you can run Wick on Claude 4.7 today, a local Qwen tomorrow). The OS + library + state are yours, portable, plaintext. **Your memory files are the moat** — they outlive any one model and any one vendor.
+The model underneath can change: the same files can be loaded by a hosted Claude model or by a local one. The files are plain text and stay with you when you change models or vendors. How well a model follows them varies, and small local models follow them less reliably (see `benchmark/README.md`).
 
-**If you forget everything else, remember this:** Wick's power is *accumulation*. Sessions 1–5 are warm-up. Sessions 20+ are where the compounding shows. Invest accordingly.
+**If you forget everything else, remember this:** Wick can only use what has been written to `memory/`. Whether more memory makes her advice better has not been measured. See [What has been measured](README.md#what-has-been-measured).
 
 ---
 
@@ -36,17 +40,19 @@ The substrate changes (you can run Wick on Claude 4.7 today, a local Qwen tomorr
 
 | File | Role | Load Moment | You Edit? |
 |---|---|---|---|
-| `CLAUDE.md` / `WICK.md` | Identity, gates, voice, slash commands | Session start (auto) | Rarely — only to tune voice |
-| `KNOWLEDGE.md` | Framework library | Session start (auto) | **Yes** — append your domain sections |
-| `memory/about-you.md` | Who you are | Session start | Yes — direct edits welcome |
-| `memory/decisions.md` | Decision log | On `/decide` | Wick writes with consent |
-| `memory/learning-journal.md` | Corrections + preferences | On correction | Wick writes, you curate |
+| `CLAUDE.md` / `WICK.md` | Identity, gates, voice, memory rules, the list of commands | Session start: Claude Code loads `CLAUDE.md`; in Mode B your `CLAUDE.md` points to `WICK.md` | Rarely. It is the file that was measured |
+| `KNOWLEDGE.md` | Framework library | On demand: the part a question needs | **Yes** — append your domain sections |
+| `memory/log.md` | The running record: one short dated note per session, about the person | First, all of it | Wick adds with `node tools/wick-log.mjs` after your yes. Correct it by hand |
+| `memory/index.md` | One-line map of the other memory files | After the log, when a question needs more | Yes — keep each row accurate |
+| `memory/about-you.md` | Who you are | When a question needs it | Yes — direct edits welcome |
+| `memory/decisions.md` | Decision log | On `/decide` | Wick writes after your yes |
+| `memory/learning-journal.md` | Corrections + preferences | On correction | Wick writes after your yes, you curate |
 | `memory/domain-knowledge.md` | Your field's jargon/rules | On `/learn` | Both — edit freely |
-| `memory/predictions.md` | Forecast ledger | On `/calibrate` | Wick writes |
-| `memory/calibration.md` | Brier stats | On `/review` | Wick writes |
-| `memory/sessions/` | Session summaries | On `/reflect` | Wick writes |
+| `memory/predictions.md` | Forecast ledger | On `/calibrate` | `node tools/wick-ledger.mjs add` writes it |
+| `memory/calibration.md` | Brier stats | On `/review` | `node tools/wick-ledger.mjs report --write` writes it |
+| `memory/sessions/` | Session summaries from before v3.0.0 | Not read unless a log note points there | Bring them into the log with `node tools/wick-log.mjs import` |
 
-**Rule of thumb:** files above the dividing line (`CLAUDE.md`, `KNOWLEDGE.md`, `memory/*`) are the *only* thing Wick sees. If it's not in one of those files, it doesn't exist to her.
+**Rule of thumb:** between sessions, Wick has only these files. If something isn't written in one of them, the next session doesn't have it. Within a session, she has only the files she has opened.
 
 ---
 
@@ -66,7 +72,9 @@ Do you already have a CLAUDE.md in this project?
           └─ NO  → Mode C (subagent — zero conflict)
 ```
 
-**When to combine modes:** Mode B + Mode C is common for teams — personality layer for solo work, subagent for structured decision reviews. Ship both, invoke the one that fits the moment.
+Mode A copies the repo's files and its `.claude` folder: `cp -r wick/* my-project/`, then `cp -r wick/.claude my-project/`. A plain `cp -r wick/*` skips the `.claude` folder, which holds the commands, skills and subagent. Mode B needs `WICK.md`, `KNOWLEDGE.md`, `MEMORY-PROTOCOL.md`, `memory/`, `tools/` and `.claude/commands/`.
+
+**When to combine modes:** Mode B and Mode C can be used together: the personality layer for solo work, the subagent for one-off decision reviews.
 
 ---
 
@@ -76,20 +84,22 @@ Think of `memory/` as a **garden, not a filing cabinet**. It needs tending.
 
 ### The four lifecycle operations
 
-1. **Plant** (write) — new entry on first occurrence. Wick offers, you confirm.
-2. **Water** (read) — every session, Wick reads all `memory/*.md`. You don't have to tell her.
-3. **Prune** (edit) — once a month, open the files. Correct errors, remove outdated entries, consolidate duplicates.
-4. **Transplant** (refactor) — when a memory file grows past ~3KB, split or summarize. Wick's `/reflect` can help.
+1. **Plant** (write) — Wick offers once per topic and writes only after your yes. Entries are added and dated, not overwritten.
+2. **Water** (read) — Wick reads `memory/log.md` whole, then opens only the other files a question needs, or runs `node tools/wick-recall.mjs "<question>"` to be told which. She does not load the whole folder.
+3. **Prune** (edit) — once a month, open the files. Correct errors, mark facts that stopped being true as superseded (`node tools/wick-supersede.mjs`), and consolidate duplicates.
+4. **Transplant** (refactor) — when a memory file grows past about 250 lines, split it at a topical seam and give each part its own index row (`MEMORY-PROTOCOL.md` §13).
 
 ### When things go wrong
 
-- **Wick remembers something incorrectly:** open the file, fix it, *tell her you fixed it*. The correction itself goes into `learning-journal.md` so it doesn't repeat.
-- **Wick forgot something:** the fact wasn't written. Ask her to log it now.
-- **Memory contradicts itself:** the newer entry usually wins, but Wick will ask you to reconcile during `/reflect`.
+- **Wick remembers something incorrectly:** open the file and fix it. If you tell her, she can offer to note the correction in `learning-journal.md`.
+- **Wick forgot something:** the fact wasn't written, or she didn't open the file that holds it. Ask her which files she opened, and ask her to log the fact if it is missing.
+- **Memory contradicts itself:** decide which entry is current and mark the other superseded with `node tools/wick-supersede.mjs`. The `wick-consolidate-memory` skill lists conflicts and applies nothing without your yes.
 
 ### Privacy hygiene
 
-Memory files are plain text on your disk. Treat them like a developer notebook: check them into a *private* repo, not a public one. Nothing in the Wick package phones home — the privacy model is "your disk, your problem, your benefit."
+Memory files are plain text on your disk. Treat them like a developer notebook: check them into a *private* repo, not a public one.
+
+Wick's tools make no outside network calls. The one that uses the network at all, `wick-ask`, sends its question to an Ollama server: by default the one on your own machine, unless you point `OLLAMA_HOST` somewhere else. The model is another matter: if it is hosted, its provider sees what it reads, memory files included.
 
 ---
 
@@ -104,39 +114,44 @@ Memory files are plain text on your disk. Treat them like a developer notebook: 
 | `/reflect` | End of substantive session | 10-minute Q&A |
 | `/status` | "Where am I with Wick?" — snapshot | Every session (the offered-reflection flow handles natural cadence) |
 
-**Meta-tip:** the slash commands are *explicit triggers*. The real work is Wick's **offered-reflection pattern** — she'll suggest `/calibrate` or `/reflect` at natural points without you remembering to type them. Say yes to the offer; the friction drops.
+These are six of the sixteen commands in `.claude/commands/`.
+
+**Meta-tip:** the slash commands are *explicit triggers*. The loaded file also tells Wick to offer, in one line, to write something down when a session reaches a decision, a correction, a probability or something about your field. She offers once per topic and writes only after a yes. How often a model makes these offers varies; `benchmark/README.md` counts them for a few models on one test.
 
 ---
 
 ## 6. Scheduled Triggers — Making Wick Fire Without You
 
-Wick is invoked, not daemonized. But any runtime that can launch the model with an initial prompt can schedule Wick.
+Wick is invoked, not daemonized. A scheduled job cannot ask you what happened, so it should list what is due and leave the resolving to you.
+
+### No model needed
+
+The ledger program runs on its own:
+
+```bash
+# Example: weekly list of predictions past their resolve date
+0 9 * * 1  cd /path/to/project && node tools/wick-ledger.mjs due
+```
+
+`due --on <YYYY-MM-DD>` checks a different date. `due --hook` prints nothing when nothing is due; the plugin runs it at session start (`hooks/hooks.json`), and `MEMORY-PROTOCOL.md` §15 shows the same hook for a folder install.
 
 ### Claude Code specifically
 
-Use the `/schedule` skill or the `schedule` MCP tool. The pattern:
+Some Claude Code versions have a `/schedule` command for recurring runs. Check your version's documentation, and check whether a scheduled run uses your local folder or a remote copy: a remote copy does not have a `memory/` folder you kept out of git. Keep the prompt to listing:
 
 ```
 SCHEDULE: Every Monday 9am
-PROMPT:   Run /review on my predictions. Flag anything past resolve date.
-          Update memory/calibration.md. Report in under 200 words.
-```
-
-### Generic runtime (cron / Task Scheduler)
-
-```bash
-# Example: weekly calibration sweep via Claude Code CLI
-0 9 * * 1  cd /path/to/project && claude -p "Run /review and update memory/calibration.md"
+PROMPT:   Run node tools/wick-ledger.mjs due and report what is past its
+          resolve-by date in under 200 words. Resolve nothing.
 ```
 
 ### Cadences worth automating
 
-- **Daily (end of day):** `/reflect` offer — "anything worth writing down?"
-- **Weekly (Monday morning):** `/review` predictions, flag overdue
-- **Monthly (first of month):** memory audit — prune, consolidate, correct
-- **Event-driven:** before a known decision date, fire `/review` on the relevant prediction
+- **Weekly (Monday morning):** `wick-ledger.mjs due`; you resolve with `/review`
+- **Monthly (first of month):** a reminder to audit memory — prune, consolidate, correct
+- **Event-driven:** before a known decision date, `due --on <that date>`
 
-The memory file is the interface; the scheduler is just when she reads it.
+The memory files are the interface; a scheduler only decides when something reads them.
 
 ---
 
@@ -146,7 +161,7 @@ Three extension points, from lightest to heaviest.
 
 ### A. Per-project memory files (lightest)
 
-Drop a `memory/project-<name>.md` into the folder. Wick reads all `memory/*.md`. One file per active project keeps context sharp without polluting general memory.
+Add a `memory/project-<name>.md` and give it a row in `memory/index.md`. Wick opens it when a question is about that project. One file per active project keeps project facts out of the general files.
 
 ### B. KNOWLEDGE.md domain section (heavier)
 
@@ -163,11 +178,11 @@ Append to `KNOWLEDGE.md`:
 - **Common misuse:** [how people get it wrong]
 ```
 
-Match the existing voice (concise, sourced, framework-tagged). Wick will cite your additions the same way she cites Tetlock or Bayes — as tools applied, not as authorities invoked.
+Match the existing voice (concise, sourced, framework-tagged). Wick reads `KNOWLEDGE.md` in parts, when a question calls for a framework, so a clear heading helps her find yours.
 
 ### C. Voice adjustment (heaviest, most personal)
 
-If Wick's default voice is wrong for you, add a rule to `memory/learning-journal.md`:
+If Wick's default voice is wrong for you, add a rule to `memory/learning-journal.md` or to the Working Style section of `memory/about-you.md`:
 
 ```markdown
 ## Voice preference (2026-04-20)
@@ -176,43 +191,40 @@ If Wick's default voice is wrong for you, add a rule to `memory/learning-journal
 - Never close a response with a motivational line.
 ```
 
-Wick reads this at session start and adjusts. Don't edit `CLAUDE.md` / `WICK.md` for this — those are the stable identity layer. Voice preferences belong in state.
+A preference only takes effect in a session where Wick opens the file that holds it. Don't edit `CLAUDE.md` / `WICK.md` for this: that is the stable identity layer, and the file that was measured. In Mode B your own `CLAUDE.md` is loaded at startup too, so a rule there applies to every reply.
 
 ---
 
 ## 8. Cross-Runtime Notes
 
-Wick works anywhere CLAUDE.md-style project instructions are honored. Practical matrix:
+Any tool that reads project instructions can load Wick's files, and they can be pasted into one that doesn't. What each tool reads on its own, as of 2026-11-13, is in `AGENTS.md`. Check your tool's documentation; these change.
 
 | Runtime | How Wick loads | Notes |
 |---|---|---|
-| Claude Code | Auto-reads `CLAUDE.md` | Primary target, best fidelity |
-| **Block goose** | Auto-reads `AGENTS.md` + `.claude/skills/` natively | Local-first desktop+CLI, MCP-native, Apache-2.0, AAIF anchor project (~29k stars). Works with any LLM including Ollama. Closest local deployment target. |
-| Cursor | Auto-reads `.cursorrules` or `CLAUDE.md` (recent versions) | Use `runtimes/cursor/` shim |
-| Aider | Auto-reads `CONVENTIONS.md` | Use `runtimes/aider/` shim |
-| Continue.dev | Custom context provider | Use `runtimes/continue/` shim |
-| Codex / Gemini CLI / Copilot | Read `AGENTS.md` (open format) | See note below |
-| ChatGPT / Claude API | Manual paste of `CLAUDE.md` into system prompt | Use `runtimes/` loader scripts |
-| LobeChat | Custom agent definition | Use `runtimes/lobechat/` shim |
+| Claude Code | Loads `CLAUDE.md` at startup; commands, skills and the subagent from `.claude/` | Primary target |
+| OpenAI Codex | Reads `AGENTS.md` | Skills are read from `.agents/skills`, not `.claude/skills` |
+| Gemini CLI | Reads `GEMINI.md` by default | Point its context-file setting at `AGENTS.md` |
+| Other AGENTS.md tools | Read `AGENTS.md` (check the tool's documentation) | Slash commands work as plain text |
+| A chat window or a bare API | Nothing on its own | Paste `WICK.md` as the system prompt, or start with the prompt in `AGENTS.md` |
+| Local models (Ollama) | Through whichever tool runs them | `AGENTS.md` gives the context-window sizes |
 
-**The `AGENTS.md` bridge:** the [AGENTS.md open format](https://agents.md/) is supported by 60k+ repos and most major agent tools (OpenAI Codex, Google Jules, GitHub Copilot, Aider, Cursor, Zed, JetBrains Junie, Warp, Windsurf, Gemini CLI, RooCode, Kilo Code, Factory, Devin, goose, etc.). If you want Wick to work in those tools without a per-tool shim, add an `AGENTS.md` that re-exports `WICK.md`:
+**The `AGENTS.md` bridge:** the repo ships an `AGENTS.md` in the [AGENTS.md open format](https://agents.md/), which many agent tools read for project instructions. We have not tested Wick in each of them. The shipped file tells the agent to:
 
-```markdown
-# AGENTS.md
+1. read `WICK.md` (the same text as `CLAUDE.md`) and adopt its rules;
+2. read `memory/index.md` and open only the files the current question needs;
+3. read the part of `KNOWLEDGE.md` a question calls for;
+4. read `.claude/commands/<name>.md` when the person types a slash command;
+5. say what it doesn't know.
 
-Read and follow the instructions in WICK.md. Reference KNOWLEDGE.md for
-frameworks. Use memory/*.md for accumulated context.
-```
+Copy `AGENTS.md` with the other files. A tool that reads it then finds `WICK.md` through it.
 
-One file, 20+ runtimes. This is the highest-leverage install step for cross-tool coverage.
+### 8a. Codex, Gemini CLI and other AGENTS.md tools — explicit bootstrap
 
-### 8a. Codex / Gemini CLI / Copilot — explicit bootstrap
+Agents that read `AGENTS.md` pick up Wick's rules from the bridge file. They differ from Claude Code in ways worth knowing:
 
-CLI agents that read `AGENTS.md` natively (OpenAI Codex, Google Jules, GitHub Copilot's chat, Aider, etc.) will pick up Wick's identity from the bridge file, but they have UX differences from Claude Code worth knowing:
-
-- **Slash commands work as trigger phrases, not autocomplete menu items.** Typing `/reflect` produces the documented behavior; it just doesn't show up in a `/` dropdown the way Claude Code surfaces `.claude/commands/`.
-- **Skills are invoked by name, not via a Skill tool.** Ask the agent to "apply `wick-research` to this question" and have it read `.claude/skills/wick-research/SKILL.md` if it hasn't already.
-- **No sub-agent / Task() construct in most CLI agents.** Mode C (the subagent install) is Claude Code only — in Codex and friends, you invoke skills inline rather than spawning a sub-agent.
+- **Slash commands are plain text there.** `AGENTS.md` tells the agent to read `.claude/commands/<name>.md` when you type one. We have not tested whether each agent does. It won't appear in a `/` menu the way Claude Code shows `.claude/commands/`.
+- **Skills are invoked by name, not via a Skill tool.** Ask the agent to "apply `wick-research` to this question" and have it read `.claude/skills/wick-research/SKILL.md` if it hasn't already. Codex reads skills from `.agents/skills`; copy or link the folder if you want them there (see `AGENTS.md`).
+- **Mode C is written for Claude Code.** The subagent file lives in `.claude/agents/`. In other tools, invoke skills inline instead.
 - **Memory must be pointed at explicitly.** Tell the agent to read `memory/index.md` at session start and to open other memory files only when a question needs them. Reading the whole folder up front crowds out the question.
 
 Three copy-paste prompts cover most cases:
@@ -220,7 +232,7 @@ Three copy-paste prompts cover most cases:
 **1. Session-boot (first message of a new Codex session):**
 
 ```
-Read AGENTS.md and WICK.md, then memory/index.md, before responding. You are
+Read AGENTS.md and WICK.md, then memory/log.md, before responding. You are
 now Wick. Apply the rules in WICK.md. Open other memory files, and
 KNOWLEDGE.md, only when a question needs them. When I type a slash command
 like /reflect, /decide, /calibrate, /doubt or /premortem, read that
@@ -229,7 +241,7 @@ phrases, not autocomplete menu items.
 
 Confirm by telling me: (a) you've loaded my memory/about-you.md context,
 (b) the five gates you'll apply silently, (c) the most recent date in
-memory/sessions/ so I know which session continuity you're picking up.
+memory/log.md so I know which session continuity you're picking up.
 Then wait for my actual question.
 ```
 
@@ -244,23 +256,23 @@ the explicit "what I could not verify" section.
 Question: [your question]
 ```
 
-Swap `wick-research` for any of the 11 skills (`wick-base-rate`, `wick-red-team`, `wick-tldr`, `wick-catalog`, `wick-changelog-summary`, `wick-migrate`, etc.).
+Swap `wick-research` for any of the 12 skills in `.claude/skills/` (for example `wick-base-rate`, `wick-red-team`, `wick-tldr`, `wick-catalog`, `wick-changelog-summary`, `wick-migrate`, `wick-automate`).
 
 **3. Memory bootstrap (when resuming a long-running thread):**
 
 ```
-Read memory/about-you.md, memory/decisions.md, memory/predictions.md, and
-the most recent file in memory/sessions/. Summarize back to me in three
-bullets: (a) who I am from your perspective, (b) the most recent decision
-we logged, (c) any pending predictions whose resolve-by date has passed.
-Then we'll continue.
+Read memory/log.md, memory/about-you.md and memory/decisions.md, and run
+node tools/wick-ledger.mjs due. Summarize back to
+me in three bullets: (a) who I am from your perspective, (b) the most
+recent decision we logged, (c) what the ledger lists as past its
+resolve-by date. Then we'll continue.
 ```
 
 #### Gotchas specific to Codex
 
-- **Write access to `memory/`** — when Wick offers `/calibrate` and you accept, the model writes the prediction to `memory/predictions.md` directly (no separate persistence layer). Confirm Codex has write permission to the project tree. It usually does, but worth checking once.
-- **No mid-session state.** Codex re-reads files each turn; if you edit `memory/` manually mid-session, the next turn picks up the change. This is a feature, not a bug — but it means a long session benefits from a midway "re-read memory/" prompt if you've been logging predictions.
-- **The four scanners (`wick-scrub`, `wick-public-readiness`, `wick-identity-audit`, `wick-path-audit`)** are pure Node 20+, no Codex-specific bindings. Run them locally before committing memory anywhere public — they work the same way in any environment that has Node.
+- **Write access to `memory/`** — when Wick offers `/calibrate` and you accept, the model runs `node tools/wick-ledger.mjs add`, which writes `memory/predictions.md`. Check once that the agent may run commands and write to the project tree.
+- **Edits made mid-session.** We have not tested whether Codex re-reads a file it already read. If you edit `memory/` by hand mid-session, tell the agent to re-read that file.
+- **The six scanners (`wick-scrub`, `wick-public-readiness`, `wick-identity-audit`, `wick-path-audit`, `wick-freshness-audit`, `wick-decay-audit`)** are plain Node scripts with no dependencies and no network calls, and work the same in any environment that has Node. Run them locally before committing memory anywhere public; `wick-scrub` is the one that looks for secrets.
 
 ---
 
@@ -270,24 +282,24 @@ Then we'll continue.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Wick forgets things between sessions | Memory files aren't being written | Check `memory/` directory exists + is writable; confirm offered-reflection isn't being declined |
-| Wick cites frameworks you didn't teach | She's using `KNOWLEDGE.md` built-ins — working as intended | N/A — this is Wick being Wick |
-| Wick fabricates a statistic | Epistemic humility didn't fire | Call it out; she logs to `learning-journal.md`; re-read KNOWLEDGE.md's decision tree section |
-| Wick is too verbose | Voice preference not set | Add explicit rule to `memory/learning-journal.md` |
-| `/calibrate` never offered | Probability language wasn't in the response | Manually say `/calibrate` to seed the first entry |
-| Wick's response feels generic | `memory/about-you.md` is empty or thin | Run `/learn` or manually expand the file |
+| Wick forgets things between sessions | Memory files aren't being written, or she didn't open the one that holds the fact | Check `memory/` exists and is writable; confirm offered-reflection isn't being declined; check the file's row in `memory/index.md` |
+| Wick cites frameworks you didn't teach | She's using `KNOWLEDGE.md` built-ins — working as intended | N/A |
+| Wick fabricates a statistic | The humility rule didn't hold this time | Call it out; she can offer to note it in `learning-journal.md`; ask her to apply the Decision Tree section of `KNOWLEDGE.md` |
+| Wick is too verbose | Voice preference not set, or not in a file she opened | Add an explicit rule to `memory/about-you.md` or `memory/learning-journal.md` |
+| `/calibrate` never offered | Probability language wasn't in the response, or the model didn't follow Gate 5 | Manually say `/calibrate` to seed the first entry |
+| Wick's response feels generic | `memory/about-you.md` is empty or thin, or she didn't open it | Fill it in (the first-session questions, or by hand); ask which files she opened |
 
 ### The three-line diagnostic
 
 When Wick misbehaves, ask her:
 
 ```
-1. What memory files did you read at the start of this session?
+1. Which memory files have you opened in this session?
 2. Which gates did you apply to your last response?
 3. What framework (if any) grounded your claim?
 ```
 
-If the answers are "none / none / none" — the install is broken or memory is empty. If the answers are specific — the behavior is a tuning issue, fix via `learning-journal.md`.
+These answers are the model's own report of what it did, and a model can report reading a file it never opened. Where your tool shows its file reads, check them: in Claude Code, the transcript shows each one. If the answers are "none / none / none", the install is broken or memory is empty. If they are specific and match the reads, the behavior is a tuning issue; fix it in `learning-journal.md`.
 
 ---
 
@@ -301,19 +313,19 @@ In Claude Code:
 Task(subagent_type: "wick", prompt: "Apply the 5 gates to this decision: [X]")
 ```
 
-Wick runs in an isolated context with her frameworks loaded, returns an answer, and you're back to your primary agent. No memory writes from the subagent — the parent agent manages state. Use this when you want Wick's analytical depth without ceding your main session.
+Wick runs in a separate context with her rules, reads `KNOWLEDGE.md` and memory as the question needs, returns an answer, and you're back to your primary agent. The subagent is told not to write to memory and to suggest what the main session should log; the main session decides what to save. Its file still grants Write and Edit, so this is an instruction, not a restriction. Use this when you want Wick's gates applied without ceding your main session.
 
-### Audit hook
+### Session-start hook
 
-The package ships `hooks/emit-audit-event.mjs`. Wire it into your `.claude/settings.json` as a PostToolUse hook to get a JSONL line for every Wick memory write — SIEM-ready, useful for compliance-conscious teams.
+`hooks/hooks.json` holds one hook, used by the plugin: at session start it runs `wick-ledger.mjs due --hook` on the project's `memory/predictions.md`, which prints nothing when no prediction is past its date. For a folder install, `MEMORY-PROTOCOL.md` §15 shows the same hook for `.claude/settings.json`. The package ships no audit hook for memory writes.
 
 ### Fine-tuning seed
 
-If you want Wick running on a local model, the package includes 42 curated pairs (`wick-training.jsonl` + `wick-refusals.jsonl`). See `TRAINING-GUIDE.md`. The refusal pairs are as important as the discipline pairs — they teach the model to say "I don't know" before fabricating. Don't ship a fine-tune without both halves.
+If you want Wick running on a local model, the package includes 42 pairs: 26 in `wick-training.jsonl` and 16 in `wick-refusals.jsonl`. Fourteen of the refusal rows were generated by a local model; `huggingface/README.md` says what is known about where each file came from. See `TRAINING-GUIDE.md`. No fine-tune made from these pairs has been evaluated, so whether the refusal pairs teach a model to say "I don't know" is untested. If you train on them, include both files and evaluate the result yourself.
 
 ### Multi-project Wick
 
-For teams: one canonical Wick install, multiple `memory/` folders (one per project), shared `KNOWLEDGE.md`. The framework library is the team's IP; the memory is the per-engagement state. `tools/aggregate-ledgers.mjs` can merge calibration stats across projects if you want team-level Brier.
+For teams: one canonical Wick install, multiple `memory/` folders (one per project), shared `KNOWLEDGE.md`. The framework library is shared; the memory is per-engagement state. `wick-ledger.mjs` takes `--file <path>` (or `WICK_MEMORY=<dir>`), so you can run `report` on each project's ledger. No tool merges them.
 
 ---
 
@@ -334,11 +346,11 @@ Wick is plaintext files on your disk. That's the feature — and the footgun.
 If you keep your project in a public repo:
 
 ```gitignore
-# Wick memory — user-private content
+# Wick memory — your content
 memory/
-# But ship the templates
-!memory/*.template.md
 ```
+
+The templates and your entries are the same files, so ignoring `memory/` ignores both. Anyone who clones your project can get the templates from the Wick repo.
 
 For a private repo used across machines, you can commit `memory/` — but still run the scrubber first.
 
@@ -351,28 +363,29 @@ node tools/wick-scrub.mjs memory/
 ```
 
 It scans for:
-- API keys (Anthropic, OpenAI, AWS, GitHub, Slack, generic bearer tokens)
-- Private keys (RSA, EC, generic `-----BEGIN` blocks)
+- API keys (Anthropic, OpenAI, AWS, GitHub, Slack, Google, Stripe, generic bearer tokens)
+- Private keys (RSA, EC, DSA, OpenSSH, PGP `-----BEGIN ... PRIVATE KEY-----` blocks)
 - Database connection strings with embedded credentials
 - JWT tokens
-- Common secret patterns (passwords in config-style lines)
+- Common secret patterns (passwords and API keys in config-style lines)
+- Card-like numbers that pass a Luhn check
 
-The tool reports findings with file + line number and a suggested redaction. It does **not** auto-edit — you review and decide. No network calls, no telemetry, pure local scan.
+It reports each finding with file, line and column, the pattern name and the matched text. It does **not** edit anything — you review and decide. It is pattern-based, so it can miss a secret and can flag a non-secret. No network calls, no telemetry, pure local scan.
 
 ### Session hygiene
 
 - Don't paste real credentials into chat, even "just to show Wick." If you need to debug a credential-handling issue, use a fake token that matches the format.
-- When you finish a sensitive project, run `/forget [project-name]` to wipe its memory entries with an audit trail.
-- Review `memory/` once a quarter. Anything that shouldn't be there anymore — delete it. Old memory is a liability.
+- When you finish a sensitive project, run `/forget [project-name]`. It shows you the matching entries, removes them after you confirm, and leaves a dated note in `learning-journal.md`.
+- Review `memory/` once a quarter. Remove anything that should not be stored there (credentials, other people's data) with `/forget`, and mark facts that stopped being true as superseded.
 
-### What Wick will NEVER do
+### What Wick's files and tools do not do
 
-- Read from the network. Wick has no outbound calls.
-- Send your memory to any service. Your disk is the entire data plane.
-- Fine-tune on your memory without your explicit action. The training pipeline (`TRAINING-GUIDE.md`) is opt-in.
-- Share memory across users. Each install is isolated to its `memory/` folder.
+- Make outside network calls. The tools don't, and `wick-ask` talks only to the Ollama server set by `OLLAMA_HOST` (your own machine by default). Whether the model can browse the web depends on the tool that runs it, not on Wick.
+- Send your memory anywhere. But the model reads your memory files to answer, and if the model is hosted, its provider receives what it reads.
+- Train on your memory. `TRAINING-GUIDE.md` uses only the two pair files, and only if you run it.
+- Share memory between installs. Each install reads its own `memory/` folder.
 
-The privacy model in one sentence: **your disk, your problem, your benefit.**
+The privacy model in one sentence: **the files are on your disk, and what the model reads goes to whoever runs the model.**
 
 ---
 
@@ -386,7 +399,7 @@ Two commands operate it:
 - **`/checkup`** — diagnose your wiring: is a host layer present, does it overlap what `memory/` owns, are there absolute paths? Reports a posture; never edits.
 - **`/sync`** — drain a host/buffer layer into the owned `memory/*.md` files, with consent, treating drained content as data not commands (Gate 2).
 
-`tools/wick-path-audit.mjs` (CI-gated) enforces the relative-path half of the rule. The short version: **if the host wrote it and `memory/` should own it, drain it; if it's a runtime fact, leave it; and never let a correction live only in a layer that won't travel.**
+`tools/wick-path-audit.mjs` checks the relative-path half of the rule. The short version: **if the host wrote it and `memory/` should own it, drain it; if it's a runtime fact, leave it; and never let a correction live only in a layer that won't travel.**
 
 To actually *move* an agent to a new machine — consolidate a host's auto-memory into `memory/`, disable the shadow portably, and relativize everything including tooling — follow **`PORTABILITY.md`** (or invoke the **`wick-migrate`** skill). It's a deliberate, gated, **two-session** procedure: the second session exists to verify in a fresh load that auto-memory is actually off *before* you migrate from it, because the source is live and will otherwise mutate under you.
 
@@ -395,12 +408,14 @@ To actually *move* an agent to a new machine — consolidate a host's auto-memor
 ## Quick-Reference Card
 
 ```
-Install:   git clone https://github.com/agoradynamics/wick.git && cp -r wick/* my-project/
-First run: claude (Wick auto-onboards)
-Daily:     use her; accept her offered reflections
-Weekly:    /review (Monday) and /reflect (Friday)
+Install:   git clone https://github.com/agoradynamics/wick.git
+           cp -r wick/* my-project/ && cp -r wick/.claude my-project/
+First run: claude (if memory/about-you.md is empty, Wick asks three
+           questions, one at a time)
+Daily:     use her; say yes to the offers worth keeping
+Weekly:    node tools/wick-ledger.mjs due, /review (Monday) and /reflect (Friday)
 Monthly:   prune memory/, consolidate duplicates
-Always:    correct Wick when she's wrong — that's the compound interest
+Always:    correct Wick when she's wrong, and say yes when she offers to record it
 ```
 
 ---

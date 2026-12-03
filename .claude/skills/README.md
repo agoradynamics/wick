@@ -1,8 +1,8 @@
 # Wick Skills
 
-*Updated: 2026-11-13 · first written 2026-04-20*
+*Updated: 2026-11-18 · first written 2026-04-20*
 
-Skills are on-demand capabilities Wick can invoke without bloating the main prompt. They load when called, stay out of the way when not.
+Skills are on-demand procedures Wick can use without adding them to the main prompt. Twelve ship in this folder.
 
 ## Index
 
@@ -19,16 +19,17 @@ Skills are on-demand capabilities Wick can invoke without bloating the main prom
 | `wick-catalog` | Extract structured fields from a source and save a queryable record to `memory/catalog/` |
 | `wick-changelog-summary` | Produce a one-paragraph narrative from a CHANGELOG.md version entry — for release notes, blog posts, social copy |
 | `wick-migrate` | Make an agent fully portable between machines — consolidate host auto-memory into `memory/`, disable the shadow, relativize paths (see `PORTABILITY.md`) |
+| `wick-automate` | Spot a task repeated often enough to automate, and propose a program or a skill for it. Proposes; builds nothing on its own |
 
 ## Relationship to slash commands
 
 Wick's 16 slash commands (`/reflect`, `/calibrate`, `/decide`, `/learn`, `/review`, `/status`, `/premortem`, `/steelman`, `/frame`, `/doubt`, `/forget`, `/audit`, `/evolve`, `/promote`, `/checkup`, `/sync`) ship as `.claude/commands/*.md` files — they appear in Claude Code's `/` autocomplete menu. Through v1.9.1 their definitions were also repeated inside `CLAUDE.md`; from v2.0.0 that file only lists their names, and a tool with no command menu reads the command's file.
 
-Skills are **on-demand** — they load only when you invoke them. This keeps the core prompt lean while making specialized capabilities available when needed.
+Skills are **on-demand**. Claude Code lists each skill's name and description so the model knows it exists, and reads the body only when the skill is used.
 
-## Format — compliant with Anthropic Agent Skills spec
+## Format — the Agent Skills spec
 
-Every skill is a **directory** named after the skill, containing a `SKILL.md` file with YAML frontmatter. Compliant with the [agentskills.io specification](https://agentskills.io/specification) (Linux Foundation / AAIF), so these skills validate cleanly via `skills-ref validate` and can be redistributed to any spec-compliant agent host.
+Every skill is a **directory** named after the skill, containing a `SKILL.md` file with YAML frontmatter. A markdown file placed directly in `.claude/skills/`, outside such a directory, is not a skill. The format follows the [agentskills.io specification](https://agentskills.io/specification), and CI (`.github/workflows/validate-skills.yml`) runs `skills-ref validate` on every skill for each pull request or push to `main` that changes this folder.
 
 ```
 .claude/skills/
@@ -45,7 +46,7 @@ Each `SKILL.md` frontmatter:
 ---
 name: skill-name               # Required. Must match the parent directory name.
 description: What this skill does and when to use it. Max 1024 chars.
-license: Personal use          # Optional.
+license: MIT                   # Optional. The shipped skills use MIT.
 compatibility: Claude Code     # Optional — only if environment requirements exist.
 ---
 

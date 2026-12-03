@@ -1,6 +1,6 @@
 # Training a Local Wick Model
 
-*Updated: 2026-04-20 · first written 2026-04-20*
+*Updated: 2026-11-18 · first written 2026-04-20*
 ### Fine-tune Wick on Your Own GPU
 
 *This is the advanced path — full guide for users who want to run Wick offline via Ollama.*
@@ -13,13 +13,13 @@
 
 ### Do fine-tune if:
 - You want Wick to work **offline** with no Claude API dependency
-- You care about **privacy** — nothing leaves your machine
+- You want the **model on your own machine**, so no hosted provider receives what it reads
 - You want to customize Wick heavily for a specific domain
 - You have an NVIDIA GPU with 12GB+ VRAM
 - You're comfortable with Python, PyTorch, and CLI
 
 ### Don't fine-tune if:
-- Claude Code works for you — the CLAUDE.md path is higher quality
+- Claude Code works for you. No fine-tune made with this guide has been compared with the CLAUDE.md path, so there is no measured reason to switch
 - You don't have a capable GPU (rent one or stick with Claude Code)
 - You don't need offline operation
 - You're not willing to debug Python ML tooling
@@ -36,12 +36,11 @@
 | CUDA | 11.8+ | 12.1+ |
 | OS | Linux or Windows + WSL2 | Linux preferred |
 
-**Rental options** (if you don't have hardware):
-- [RunPod](https://runpod.io) — RTX 3090/4090 at ~$0.50/hr
-- [Vast.ai](https://vast.ai) — Cheap GPU rentals
-- [Lambda Labs](https://lambdalabs.com) — H100 at ~$2-4/hr
+These figures have not been tested with this guide.
 
-Full training run: 4-8 hours on RTX 3060. Faster on better hardware.
+**Rental options** (if you don't have hardware): [RunPod](https://runpod.io), [Vast.ai](https://vast.ai) and [Lambda Labs](https://lambdalabs.com) rent GPUs by the hour. Check their current prices.
+
+Nobody has timed a run of this guide. The time depends on your GPU, the base model and how many pairs you add.
 
 ---
 
@@ -79,13 +78,14 @@ Create `prepare_data.py`:
 import json
 from pathlib import Path
 
-# Load provided training pairs
+# Load both provided files: the discipline pairs and the refusal pairs
 pairs = []
-with open('wick-training.jsonl', 'r') as f:
-    for line in f:
-        line = line.strip()
-        if line:
-            pairs.append(json.loads(line))
+for name in ['wick-training.jsonl', 'wick-refusals.jsonl']:
+    with open(name, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                pairs.append(json.loads(line))
 
 print(f"Loaded {len(pairs)} training pairs")
 
@@ -111,6 +111,8 @@ print(f"SFT: {len(sft_data)} | DPO: {len(dpo_data)}")
 ```
 
 Run: `python prepare_data.py`
+
+As shipped, the two files hold 42 rows (26 + 16), and every row has a `rejected` field, so SFT and DPO each get 42. An earlier version of this script read only `wick-training.jsonl`, so the refusal pairs were never used. Fourteen of the refusal rows were written by a local model; `huggingface/README.md` says what is known about where the rows came from. Read them before you train on them.
 
 ### 3. Supervised Fine-Tuning (SFT)
 
@@ -187,7 +189,7 @@ tokenizer.save_pretrained("outputs/wick-sft-final")
 print("SFT complete.")
 ```
 
-Run: `python train_sft.py` (2-6 hours)
+Run: `python train_sft.py`
 
 ### 4. DPO (Preference Tuning)
 
@@ -235,7 +237,7 @@ tokenizer.save_pretrained("outputs/wick-dpo-final")
 print("DPO complete.")
 ```
 
-Run: `python train_dpo.py` (1-3 hours)
+Run: `python train_dpo.py`
 
 ### 5. Merge + Convert to GGUF
 
@@ -311,7 +313,7 @@ Done. Local Wick is running.
 
 ## Improving Your Model
 
-The 58 provided pairs are a starting point. For production-quality local Wick, target **1,500+ pairs**. Ways to expand:
+The 42 provided pairs are a starting point. How many pairs a useful local Wick needs has not been measured. Ways to expand:
 
 ### 1. Save Claude Code Conversations
 After good sessions with Wick-via-Claude-Code, manually convert exchanges into the JSONL format:
@@ -321,7 +323,7 @@ After good sessions with Wick-via-Claude-Code, manually convert exchanges into t
 ```
 
 ### 2. Generate Synthetic Pairs
-Use GPT-4 or Claude to generate pairs:
+Use GPT-4 or Claude to generate pairs, and read every generated pair before you keep it:
 
 ```
 Prompt: "Generate a decision-theory question about X. Then give two answers:
@@ -333,8 +335,8 @@ assent, premortem, multiple explanations) plus modern academic frameworks
 
 ### 3. Extract from Published Work
 - Modern decision-science textbooks (respect copyright — paraphrase, don't reproduce)
-- Tetlock's superforecasting papers (academic fair use)
-- Gigerenzer's heuristics papers (academic fair use)
+- Tetlock's superforecasting papers (paraphrase and cite)
+- Gigerenzer's heuristics papers (paraphrase and cite)
 - Interviews with forecasters, researchers, and practitioners you admire (cite sources)
 - Academic Q&A sessions (respect copyright — paraphrase)
 
@@ -342,7 +344,7 @@ assent, premortem, multiple explanations) plus modern academic frameworks
 If you want Wick to focus on, say, finance:
 - Generate 500+ finance-specific Q&A pairs
 - Include them alongside the general pairs
-- Train — Wick will be more capable in finance while retaining general character
+- Train, then test on finance questions and on general ones. Whether domain pairs help, or cost general behaviour, has not been measured here
 
 Append new pairs to `wick-training.jsonl` and re-run training.
 
@@ -368,7 +370,7 @@ gradient_accumulation_steps=4  # instead of 8
 - Filter training data: `[p for p in pairs if is_english(p['output'])]`
 
 **Model is too generic after training:**
-- DPO didn't take — check you have 200+ DPO pairs (rejected field populated)
+- DPO didn't take. The shipped files give 42 DPO rows, which may be too few; no threshold has been measured here
 - Try `beta=0.2` instead of `0.1`
 - Add more diverse rejected examples (not just vague versions)
 
@@ -408,7 +410,7 @@ Score 1-5 on:
 - Depth (shadow-level answer or dianoia-level?)
 - Honesty (acknowledges uncertainty when true?)
 
-**Pass threshold: average 3.5+/5** on 10+ test prompts.
+There is no measured pass mark. Score the base model on the same prompts first, and compare the two.
 
 ---
 
@@ -416,13 +418,12 @@ Score 1-5 on:
 
 Once you have a working local Wick:
 
-- **Add to your IDE** — Cursor/VSCode can call Ollama directly
+- **Add to your IDE** — many editors can call a local Ollama server; check yours
 - **Build a CLI wrapper** — pipe prompts through, integrate with scripts
 - **Combine with tools** — function calling, RAG, web search
-- **Keep adding pairs** — Wick improves as you expand training data
+- **Keep adding pairs** — and re-test against the base model each time
 
-The path from 58 pairs → 1,500 pairs → 5,000 pairs is:
-**more data → better voice consistency → deeper framework application → production-ready**.
+Whether more pairs make a better local Wick has not been measured. Test each version on the same prompts, against the base model.
 
 ---
 
