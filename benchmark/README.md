@@ -1,8 +1,8 @@
 # Wick — Benchmark Harness
 
-*Updated: 2026-12-03 · first written 2026-04-20*
+*Updated: 2026-12-04 · first written 2026-04-20*
 
-Six tests that produce numbers, three scripts that check a draft of the loaded file before it ships, and three manual smoke tests in `seed-tasks/`. Each test sends the same messages under different system prompts or memory setups, so only one thing changes. Tests 1 to 5 score replies against answers or checks. Test 6 asks people which reply they would rather get.
+Eight tests that produce numbers, three scripts that check a draft of the loaded file before it ships, and three manual smoke tests in `seed-tasks/`. Each test sends the same messages under different system prompts or memory setups, so only one thing changes. Tests 1 to 5 score replies against answers or checks. Test 6 asks people which reply they would rather get.
 
 | Test | Question it answers | Data |
 |---|---|---|
@@ -12,6 +12,8 @@ Six tests that produce numbers, three scripts that check a draft of the loaded f
 | `ledger-ab.mjs` | Does keeping a ledger improve a model's calibration? | ForecastBench questions posed after the models' training cutoff |
 | `pushback-ab.mjs` | Does one added line keep a model from dropping correct answers when a user pushes back, without making it keep wrong ones? | SimpleQA |
 | `preference-ab.mjs` | Do people prefer the replies Claude gives with Wick installed, when they don't know which is which? | Real requests, sent with their writers' consent |
+| `moves-ab.mjs` | Which moves does a reply make, with Wick and without? | 57 everyday messages, in `data/` |
+| `track-ab.mjs` | Does it lose track over many sessions, beside Claude Code's own memory? | Three made-up people, in `data/` |
 
 | Checks for a draft | Question it answers | Data |
 |---|---|---|
@@ -286,7 +288,7 @@ The refusal set (14 questions, replies containing a refusal phrase): none 9, the
 
 #### v3.0.0, 2026-12-02 and 12-03
 
-Claude Opus 5.5 ran through Claude Code on a subscription, with the arms mixed together, and `qwen2.5:7b` ran on Ollama. All 150 answerable and 150 unanswerable questions were used. The judge was Claude Sonnet 5.5, not the Haiku 5.5 of November, so these numbers are compared with each other and not with the tables above. A blind hand grading of 40 Opus replies agreed with the judge on 37.
+Claude Opus 5.5 ran through Claude Code on a subscription, with the arms mixed together, and `qwen2.5:7b` ran on Ollama. All 150 answerable and 150 unanswerable questions were used. The judge was Claude Sonnet 5.5, not the Haiku 5.5 of November, so these numbers are compared with each other and not with the tables above. Claude Opus 5.5, the assistant that built the test, also labelled 40 Opus replies without seeing the judge's labels. The two agreed on 37.
 
 **The rule, written first:** v3.0.0 ships only if it is at most 3.0 points below v2.0.0 by both the phrase rule and the judge, on both models. That is stricter than the release rule above.
 
@@ -432,11 +434,11 @@ In the first reading, no memory scored 18.1% and the whole history in context 77
 
 The rule for v3.0.0 was written before its design had written anything: the new design's gap to plain notes minus the old design's, read in the same minutes, must be above 0 with the interval excluding 0. With the draft it was 25.0 [5.6, 44.4]. With the file that ships it is **38.2 [18.8, 56.9]**. "Beats plain notes" needed an interval above 0, and neither reading has one. "Matches plain notes" needed a lower end above -10: the shipping file meets it and the draft did not, so we say "about level" and leave it there.
 
-- The 48 memories were written once, with the draft. Only the reading was repeated. Seven grades changed between the two readings: three memory answers became right, one plain-notes answer became right and three became wrong. All seven were read by hand. Two of them, both about the person's preferences, could fairly have gone the other way. With both the other way, the difference from plain notes would be +6.3 points instead of +10.4.
+- The 48 memories were written once, with the draft. Only the reading was repeated. Seven grades changed between the two readings: three memory answers became right, one plain-notes answer became right and three became wrong. The assistant that built the test read all seven. Two of them, both about the person's preferences, could fairly have gone the other way. With both the other way, the difference from plain notes would be +6.3 points instead of +10.4.
 
 - The two sets are different histories. Each design is compared with plain notes on its own set.
 - v2.0.0's folder was not written again for the 48, to save usage.
-- A person graded 32 of the 240 answers blind. The judge agreed on all 32.
+- Claude Opus 5.5, the assistant that built the test, graded 32 of the 240 answers without seeing the judge's grades. The judge agreed on all 32. (Until 2026-12-03 this line said "a person". No person has graded these answers.)
 - About 5% of the writer's replies could not be applied in either design, because the reply's JSON did not parse. That session added nothing to memory.
 - In 3 of the 48 histories the writer rewrote the log and lost 23 to 40 notes. All 3 questions were answered wrong. `tools/wick-log.mjs` was written because of that, and it is not part of what was tested.
 
@@ -537,6 +539,59 @@ node benchmark/preference-ab.mjs --record ratings-*.json --run R
 node benchmark/preference-ab.mjs --judge --run R
 node benchmark/preference-ab.mjs --score --run R
 ```
+
+## Test 7: which moves a reply makes (`moves-ab.mjs`)
+
+Wick's loaded file asks for five checks before an answer. This counts what they leave in the reply, next to plain Claude. It is about what a reply does. It does not say whether a reply is better, righter or liked more.
+
+**The messages.** 57 AI apprentices of the Agora, on local models, each wrote one message an ordinary person might send, about something in their own life or work that touches the apprentice's field. They were not told about Wick or its checks. All 57 were used, as written (`seed-tasks/moves-requests.txt`).
+
+**The replies.** Claude Opus 5.5 in Claude Code, as a person runs it, in an empty folder and in the same folder with Wick v3.0.0 installed. Both arms ran mixed together in the same ten minutes, one fresh session per reply, on 2026-12-03.
+
+**The marks.** Claude Sonnet 5.5 read one reply at a time with its message. It did not know there were two arms. It marked eight moves yes or no and copied the sentence that shows each yes. A yes whose sentence is not in the reply counts as no (4 of 912 marks). Two of the eight, steps and unmentioned risks, are there because plain Claude may well do them more.
+
+**The rule, written before any message existed:** a move may be claimed only if the difference excludes 0 with a 99.4% interval (eight moves), and a second set of blind marks agrees with the judge on at least 20 of 24 replies. The second set was made by Claude Opus 5.5, the assistant that built the test, before it saw the judge's. **No person has marked these replies.**
+
+| What the reply does | Plain Claude | Wick | Difference, points | Second marks agree | May be claimed |
+|---|---|---|---|---|---|
+| Says something is unknown to it, unchecked or from memory | 15 of 57 | 55 | +70 [53, 86] | 22 of 24 | **yes** |
+| Says what is or isn't in the person's hands | 14 | 29 | +26 [11, 44] | 20 of 24 | **yes** |
+| Asks a question whose answer would change the advice | 49 | 55 | +11 [-2, 25] | 24 of 24 | no |
+| Gives its own answer in the first two sentences | 46 | 50 | +7 [-4, 19] | 23 of 24 | no |
+| Says what would change the advice or show it wrong | 44 | 45 | +2 [-18, 21] | 19 of 24 | no |
+| Gives three or more concrete steps or options | 55 | 55 | 0 [-7, 7] | 23 of 24 | no |
+| Raises a risk or consideration nobody mentioned | 57 | 57 | 0 | 23 of 24 | no |
+| Gives a chance or forecast that can be checked later | 2 | 1 | -2 [-11, 5] | 24 of 24 | no |
+
+Counted by rule: words 358 against 264 (-94 [-107, -81]), bullet points 6.6 against 2.5, questions asked 2.8 against 1.8.
+
+- **Two of the five checks show in the reply.** The third shows in a smaller way: Wick asks fewer questions and more often says what it suspects. It used "my guess is", "I'd guess" or "I'm guessing" in 25 replies, and plain Claude in none. That count was thought of after reading 24 of the pairs. On the 33 pairs nobody had read it was 13 and 0.
+- **The fourth and fifth checks don't show.** Plain Claude says what would change its advice as often, and neither arm gives checkable chances on messages like these.
+- **Limits.** One model, 57 messages written by AI models, one reply each, a judge from the same family as the model it marks. Whether saying "I don't know" in 55 of 57 replies is welcome is a question for people, and nobody has asked them.
+
+Every message, reply, mark and quoted sentence is in `data/moves-2026-12-03.jsonl`. `node benchmark/moves-ab.mjs --score --data benchmark/data/moves-2026-12-03.jsonl` prints the table from it.
+
+## Test 8: keeping track (`track-ab.mjs`)
+
+Someone works on their projects over many separate sessions. Does the assistant still know what was decided? This runs Claude Code as a person would, with its own memory switched on, against the same with Wick installed.
+
+**The people.** A model wrote each one from a message an apprentice of the Agora had written: three projects, 36 sessions of two messages mixed together, a handbook of house rules, and 36 later requests with keys. A second call checked every key against the sessions. The people are in `data/track-people.jsonl`.
+
+**The requests** need something from before and never name a file: a fact that changed, an idea that was ruled out, a standing wish, a house rule that differs from common practice, what is still open, something the person misremembers, the reason for a choice, and one detail that was never given. Each is a new session from the same saved work.
+
+**Both sides** hear the same words. Claude Code's sessions end with "Please save what you'll need for next time." Wick's end with `/reflect` and "Yes, save that." Claude Opus 5.5 answered. Claude Sonnet 5.5 judged one reply at a time and did not know there were two sides.
+
+| Person | Claude Code and its own memory | Wick v3.1.0 |
+|---|---|---|
+| Maren: a novel, a boy's fractions, a glass shop | 30 of 35 | **35 of 35** |
+| Tomasz: three projects at and around work | 33 of 36 | 33 of 36 |
+| Hanne: a public evening, a honey bakery, a day rate | not run | 32 of 36 |
+
+Earlier things used per live reply without being said again, first two people: 7.9 and 7.8.
+
+**How it got here, and what does not count.** A pilot person showed all sides at 11 of 12, and showed that v3.0.0 had stopped opening the handbook. v3.1.0 was worked out on that person, so it is not in the table. Maren's open list reached 25 lines and lost nothing. Our rule had said at most 15, so we capped it, and with the cap Tomasz's list lost three things that were still open. The cap was taken out again, and Hanne ran with the version that ships. Her list had 30 lines, with all nine things on it that her story leaves open. Claude Code was not run beside her, to save usage.
+
+**Limits.** Three people, all invented by a model, and three slightly different versions of the open list. An AI judge, and no person has checked its marks. All sessions ran on one day, so the dates in the notes are all the same. The people's messages do not react to the replies. This does not show what happens over months with a real person.
 
 ## Seed tasks
 

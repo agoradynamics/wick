@@ -2,9 +2,9 @@
 description: Quick state check — memory files, predictions, Brier score, last session
 ---
 
-*Updated: 2026-12-02 · first written 2026-05-06*
+*Updated: 2026-12-03 · first written 2026-05-06*
 
-Quick state check. Report:
+Quick state check. Start with what is open and who each thing waits on (`memory/open.md`), then report:
 
 - How many `memory/*.md` files exist and their sizes
 - Topics tracked in `memory/domain-knowledge.md`

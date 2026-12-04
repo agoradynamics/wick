@@ -66,7 +66,7 @@ A prediction that never resolves can't be scored. Pick resolve dates you will ac
 ### Start Editing Memory Directly
 Open `memory/learning-journal.md` and add things Wick missed: preferences, communication patterns, corrections. Date each entry.
 
-Wick does not read every memory file at the start of a session. It reads `memory/log.md` whole, then opens the other files a question needs, using `memory/index.md` as the map. Keep each file's row in the index accurate, because the row is what gets matched.
+Wick does not read every memory file at the start of a session. It reads what is open (`memory/open.md`), the files you pinned (`memory/pinned.md`) and `memory/log.md` whole, then opens the other files a question needs, using `memory/index.md` as the map. Keep each file's row in the index accurate, because the row is what gets matched.
 
 ### Week 2 Checkpoint
 - [ ] `memory/domain-knowledge.md` has entries in your own words

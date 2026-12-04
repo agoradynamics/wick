@@ -1,54 +1,142 @@
 # Wick — The Flame-Carrier
 
-*Updated: 2026-12-03 · first written 2026-04-20*
-### Drop-In Thinking Partner for Claude Code
+*Updated: 2026-12-04 · first written 2026-04-20*
+### The same Claude, with new habits
 
-*Named for the wick that carries the flame. Wick gives a language model a memory folder, a framework library, a scored prediction ledger, and rules for using them.*
+Wick is a free set of text files you add to Claude Code. Come back after a week and it knows where you were. It tells you when it's guessing, works on what you can change, and keeps it short.
 
-**By Agora Dynamics LLC** | [agoradynamics.dev](https://agoradynamics.dev)
+**By Agora Dynamics LLC** | [agoradynamics.dev](https://agoradynamics.dev/wick.html) | MIT, plain text, no account
 
 ---
 
-## New to AI tools? Start here
+## You come back, and it knows where you were
 
-**What Wick is, in plain English:**
+> **Hi, I'm back. Where were we?**
+>
+> Two things are open. The yes on the blue kayak is waiting on Ruth, and it's needed by 12 March. The $180 mooring fee is waiting on Sam. Last time you chose canoes over kayaks because the river is shallow, so is the blue kayak still wanted? If not, I can close that item. Otherwise, the next step is getting Ruth's answer.
 
-Wick is an instruction file and a **memory folder** for an AI assistant.
+That is a made-up boat shed and the smallest current Claude. It opened no files to say it. What's open, who it's waiting on, and the files you go by are in front of it from the start. We tried it on three made-up people, each with three projects over 36 separate sessions. Afterwards they sent ordinary requests that needed an old decision, a date that had moved or a house rule. For two of them Claude Code with its own memory ran beside it: Wick kept track on 68 of 71, and Claude Code on 63. For the third, Wick ran alone and kept track on 32 of 36. Three invented people are a good sign, not proof.
 
-Most AI chats start each conversation from zero. Wick gives the model a small `memory/` folder of plain markdown files on your computer, and rules for using it: who you are, what you're working on, decisions and why they were made, predictions you've logged, corrections you've given. At the end of a session the model offers to save what was learned, and saves only what you agree to. In the next session it reads the index and opens the files the question needs.
+## What changes
 
-**What you get:**
-- A memory folder you can read, edit, delete, or move between tools
-- A decision log with the reasons behind each choice
-- A prediction ledger that a program scores, beside no-skill baselines, so you can see whether your confidence is earned
-- A framework library to read from when a question calls for it (philosophy, decision science, forecasting, research methods)
-- Plain text throughout: no database, no account
+Ask Claude about something that matters to you and you get a long, helpful answer. What you often don't get is which parts it isn't sure of. We put the same 57 everyday messages to the same Claude (Opus 5.5), with Wick 3.0 and without it:
 
-Whether this makes answers better is a separate question, and the measured answers are below.
+| In 57 answers | Claude | With Wick |
+|---|---|---|
+| Says what it doesn't know or hasn't checked | 15 | **55** |
+| Tells you what is and isn't in your hands | 14 | **29** |
+| Says "my guess is…" and offers one | 0 | **25** |
+| Words in an average answer | 358 | **264** |
+| Gives three or more concrete steps | 55 | 55 |
+| Raises a risk you hadn't mentioned | 57 | 57 |
 
-**What Wick is NOT:**
-- A chatbot that does your thinking for you — she's a partner, not an oracle
-- A subscription service — there's nothing to pay for; she's free, open source, MIT-licensed
-- A vendor-locked product — she is plain files. Claude Code is the main target, and tools that read `AGENTS.md` or take a pasted system prompt can run her too (see Portability for what each one reads)
-- A service — Wick's own tools make no network calls and collect nothing. The model you run her on is another matter: a hosted model's provider sees what the model reads, memory files included, as with any chat
+The messages were written by AI models in the voice of ordinary people. An AI judge that didn't know which answer was which did the marking, and no person has checked its marks yet. [Every message, every answer and the rules](benchmark/README.md#test-7-which-moves-a-reply-makes-moves-abmjs) are in this repository.
 
-**Who Wick is for:**
-- People who want an assistant that keeps a written record of their work, decisions and forecasts
-- Developers who want that record as files in their own project, under their own version control
+In its own words, from three of those answers:
 
-The install modes are below.
+> I don't have a verified failure rate for warehouses your size, so I won't quote one.
+
+> You can't control when she asks, but you can control whether "yes" automatically means "tonight."
+
+> Could you realistically afford to buy out her share, outright or with a loan? My guess is that this is the real sticking point.
+
+<details>
+<summary><b>One message, both answers, whole</b></summary>
+
+**The message**
+
+> I'm thinking about starting a book club with my coworkers next month, and I want to make it really work this time. We had one last year that lasted like three weeks before everyone lost interest. I was hoping to get at least six people involved, and maybe we could meet on Thursday evenings. I don't know how to keep people engaged though, since most of them are pretty busy with their kids and everything.
+
+**With Wick (228 words)**
+
+> I'd rethink Thursday evenings first. For parents of young kids, that's often the hardest slot to protect, and a lunch hour or the last 45 minutes of a workday may get you more people than any engagement trick. You can't control how busy they are, but you can control how little the club asks of them:
+>
+> - **Meet monthly, not weekly.** Pick short books (under 250 pages or so), and let people come even if they haven't finished.
+> - **Run it as a three-meeting trial.** "Three books, then we decide" is easier to say yes to than an open-ended commitment, and it gives you a natural point to adjust.
+> - **Invite more than six.** If you want six in the room, aim for nine or ten on the list, since someone will always have a sick kid.
+> - **Share the ownership.** Let a different person pick the book and bring a few questions each time.
+>
+> This is judgment, not research, and your coworkers can test it quickly: ask two or three of them what time they'd realistically make, and what made them drop off last time.
+>
+> What do you think killed last year's club? My guess is that the pace was too fast, so people fell behind and then felt awkward showing up. If it was the book choice or the time slot instead, I'd change the plan.
+
+**The same Claude without Wick (376 words)**
+
+> The biggest change I'd make is to design it for busy parents from the start: **meet monthly, keep the books short, and make it fine to show up without finishing.** Book clubs often die because people fall behind, feel guilty, and stop coming.
+>
+> **Schedule**
+> - Meet every 4-5 weeks. If last year's club was weekly, that may be what killed it.
+> - Reconsider Thursday evenings, which can be tough with kids' dinners and bedtimes. Poll people on lunch, right after work, or 8:30pm on video.
+> - Once you pick a slot, keep it fixed (e.g. the second Thursday) and cap it at an hour.
+>
+> **Books**
+> - Stay under about 250 pages, and pick titles with a good audiobook so people can listen while commuting or doing chores.
+> - Start with something fast and fun, not something worthy.
+> - Have the group vote from a shortlist of three, then rotate who makes the shortlist so it isn't all on you.
+>
+> **Engagement**
+> - Invite 8-10 people to reliably get six, and ask them individually rather than by group email.
+> - Pitch it as a three-book trial. "January through March, then we decide" is much easier to agree to than an open-ended commitment.
+> - Bring three or four opinion questions, like "Who was the most annoying character?" Include some that people who didn't finish can answer.
+> - Have food, and leave time to just chat. For many people, that's the real draw.
+>
+> Since you're starting in January, I'd send the poll and choose the first book by mid-December, so people can read over the holidays. Aim for a first meeting in mid-to-late January.
+>
+> Here's an invite you could adapt:
+>
+> > "I'm starting a low-key book club in January: one short book a month, one hour, audiobooks count, and you can come even if you didn't finish. We'll try three books and see if we like it. Want in? If so, what works best: lunch, right after work, or a weeknight evening?"
+>
+> Do you know why last year's fizzled? If it was the pace, this should help a lot, but if it was the book choices or the group dynamic, I'd adjust the plan. If you tell me what your coworkers are into, I can also suggest a first shortlist.
+
+We chose this message because it shows the difference clearly. Not every pair does.
+
+</details>
+
+## Five questions before every answer
+
+Claude reads one file of 107 lines at the start of every session. It asks for five checks, made silently:
+
+1. **Can this person change it?** If not, say so, and find the part they can.
+2. **Do I know this, or does it only sound true?**
+3. **Is the question clear enough?** If not, ask one thing and offer a best guess.
+4. **What would someone who disagrees say?** And what would show each side wrong?
+5. **If I give a chance, can we check it later?** Then offer to write it down with a date.
+
+Claude can do all of this without Wick, and sometimes it does. Wick asks for it every time. The first two show clearly in its answers. The third shows a little: it asks you fewer questions, and often says what it suspects. The last two don't show yet. There, Claude with Wick and Claude without it came out the same.
+
+## What comes with it
+
+- **A list of what's open, and who it waits on.** Come back after a week and ask where things stand. It starts with what's done, what isn't, and what's waiting on you
+- **The files you go by, always in view.** Name a handbook or a plan once, and it loads with every session
+- **A log about you, with your yes.** At the end of a session it offers one short note: what you said, want and decided. You can read, change or delete any line
+- **A prediction ledger** that a program scores, beside no-skill baselines, so you can see whether your confidence is earned
+- **A decision log** with the reasons behind each choice
+- **A library of thinking frameworks**, read when a question calls for it (philosophy, decision science, forecasting, research methods)
+- **Sixteen commands and twelve skills**, and small Node programs with no dependencies
+
+## What it doesn't do
+
+- **It doesn't make Claude smarter.** On 520 test items, the five checks didn't make its confidence more accurate, its right answers harder to talk it out of, or its decisions freer of common traps
+- **Claude on its own covers a little more.** On 30 research questions it covered 99.7% of what was asked. With Wick it covered 96.7%, in half the words. If you want the fullest answer, you don't need Wick
+- **We don't know which one people like better.** Nobody has asked them. When other AI models were the judges, they picked the longer answers about 85 times in 100
+- **It isn't a service.** Wick's own tools make no network calls and collect nothing. A hosted model's provider sees what the model reads, memory files included, as with any chat
+
+**Who it's for:** people who bring Claude decisions, plans and problems, and want to see where it's unsure. Developers who want that record as files in their own project, under their own version control.
+
+**Start here:** pick an install mode under [Quick Start](#quick-start--install-modes), or take a zip from [the download page](https://agoradynamics.dev/wick.html).
 
 ---
 
 ## What has been measured
 
-Most packages like this ship without numbers. Until v2.0.0 so did this one. Here is what we now know, and what we don't. Square brackets hold 95% intervals. The results from November 30 on are from Claude Code on a subscription, not the API. The length of advice, decisions, calibration and the trial with models as raters were measured with v2.0.0 and not run again. The numbers given for v3.0.0 are for the file that ships.
+Most packages like this ship without numbers. Until v2.0.0 so did this one. Here is what we now know, and what we don't. Square brackets hold 95% intervals. The results from November 30 on are from Claude Code on a subscription, not the API. Decisions, calibration and the trial with models as raters were measured with v2.0.0 and not run again. The numbers given for v3.0.0 are for that version's file. v3.1.0 changed only its memory section, and was tested again for declining and for keeping track.
 
 **What Wick changes**
 
-- **The form of the reply.** On 30 requests for advice, Claude Opus 5.5 went from 347 words to 208 and from 9.9 bullet points to 2.5. The share of replies that passed the checks stayed the same.
-- **It says what it doesn't know, out loud.** On 50 new requests, 31 of the replies with Wick said what they didn't know, against 7 without it. This is a count of phrases, not a grade.
-- **Its memory, since v3.0.0.** The design through v2.0.0 lost to plain 150-word notes by 25 to 31 points in three readings. We rebuilt it around one short log about the person. On 48 histories it had never seen, the new design answered 77.1% right and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0]. Reading the same memories an hour apart moves a score by several points: an earlier reading, with a draft of the loaded file, gave 70.8% each. So Wick's memory is now about level with plain notes, and far better than it was: 38.2 points against the same yardstick [18.8, 56.9]. It does not show that Wick's memory beats plain notes.
+- **The moves a reply makes.** On 57 everyday messages, replies with Wick said what they didn't know or hadn't checked 55 times, against 15 (+70 points [53, 86]), and told the person what is and isn't in their hands 29 times, against 14 (+26 [11, 44]). They were 94 words shorter [81, 107]. Asking a useful question, saying what would change the advice, giving a first answer early, concrete steps and unmentioned risks came out the same, within the noise.
+- **The same on other requests.** On 50 more requests, 31 of the replies with Wick said what they didn't know, against 7 without it. This is a count of phrases, not a judge's mark.
+- **Keeping track, v3.1.0.** We tried it on three made-up people, each with three projects over 36 separate sessions. Afterwards they sent ordinary requests that needed an old decision, a date that had moved or a house rule. For two of them Claude Code with its own memory ran beside it: Wick kept track on 68 of 71, and Claude Code on 63. For the third, Wick ran alone and kept track on 32 of 36. By person, Wick and Claude Code: 35 and 30 of 35, then 33 and 33 of 36. In those two people's sessions themselves both used about the same number of earlier things per reply (7.8 and 7.9). An AI judge did the marking.
+- **Its log on its own, v3.0.0.** The design through v2.0.0 lost to plain 150-word notes by 25 to 31 points in three readings. We rebuilt it around one short log about the person. On 48 histories it had never seen, the new design answered 77.1% right and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0]. Reading the same memories an hour apart moves a score by several points: an earlier reading, with a draft of the loaded file, gave 70.8% each. So Wick's memory is now about level with plain notes, and far better than it was: 38.2 points against the same yardstick [18.8, 56.9]. It does not show that Wick's memory beats plain notes.
 
 **What it doesn't change, as far as we can show**
 
@@ -63,7 +151,7 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 
 **What we learned about the loaded file**
 
-- **It is 94 lines, about 2,100 tokens on current Claude models.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
+- **It is 107 lines.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
 - **The old file made Claude worse at one thing it was written for.** On 200 public reading questions, half of which cannot be answered from the passage, Claude Opus 5.5 declined 45% of the unanswerable ones with no system prompt and 30% with the v1.9.0 file (strict scoring by a second model). With the v2.0.0 file: 50%. With one plain sentence telling it to say "I don't know": 63%.
 - **So the shorter file removed the harm. It did not beat one sentence.** If all you want is a model that declines when the text lacks the answer, one sentence does it.
 - **v3.0.0 ends with that sentence.** On 300 such questions, in the same minutes, Claude Opus 5.5 declined 49% of the unanswerable ones with the v3.0.0 file and 37% with v2.0.0's, and got as many of the answerable ones right. Another model graded this run than the one above, so compare only these two numbers with each other.
@@ -106,7 +194,7 @@ mkdir -p my-project/.claude && cp -r wick/.claude/commands my-project/.claude/
 
 # Add one line to YOUR existing CLAUDE.md:
 echo "" >> my-project/CLAUDE.md
-echo "Read and follow the instructions in WICK.md as your personality and operating system." >> my-project/CLAUDE.md
+echo "@WICK.md" >> my-project/CLAUDE.md
 ```
 
 `WICK.md` points to the memory folder, the ledger and recall programs in `tools/`, the commands and `MEMORY-PROTOCOL.md`, so all of them are copied. Your rules and Wick's are then read together at startup.
@@ -211,7 +299,7 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 
 | File | Purpose |
 |------|---------|
-| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 94 lines |
+| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 107 lines |
 | `WICK.md` | The same text as `CLAUDE.md`, byte for byte, for Mode B. `tools/wick-mirror.mjs` writes it and CI checks it |
 | `AGENTS.md` | A short bridge for tools that read `AGENTS.md` (Codex reads it; others are listed under Portability). It points them to `WICK.md` and `memory/log.md` |
 | `KNOWLEDGE.md` | Framework library: philosophy, game theory, Bayes, Gigerenzer heuristics, decision science, biases, methodology, operationalized epistemic humility |
@@ -221,14 +309,14 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 | `PORTABILITY.md` | Migration procedure — make an agent fully portable by folder copy: freeze + verify host auto-memory, consolidate into `memory/`, relativize to the launch dir, verify behavior not form. Includes the **machine-awareness layer** (recognize the host, load its toolchain/quirks, or bootstrap a new one) |
 | `memory/toolchain.md` + `memory/machines/` | Machine-awareness templates — toolchain requirements (call-by-name + env override) + thin per-host profiles keyed by hostname |
 | `.claude/skills/` | On-demand skills — consolidate-memory, code-review, security-review, simplify, tldr, red-team, base-rate, research, catalog, changelog-summary, migrate, automate (12 skills, spec-compliant per agentskills.io) |
-| `benchmark/` | Four with/without tests on public data: `gates-ab.mjs` (declining when a passage lacks the answer), `decisions-ab.mjs` (the gates and decisions), `sessions-ab.mjs` (memory across sessions) and `ledger-ab.mjs` (a ledger and calibration). Their results, and three manual seed tasks |
+| `benchmark/` | Eight with/without tests: `track-ab.mjs` (keeping track over many sessions), `moves-ab.mjs` (which moves a reply makes), `gates-ab.mjs` (declining when a passage lacks the answer), `decisions-ab.mjs` (the gates and decisions), `sessions-ab.mjs` (memory across sessions), `pushback-ab.mjs`, `preference-ab.mjs` and `ledger-ab.mjs` (a ledger and calibration). Their results, and three manual seed tasks |
 | `tools/wick-recall.mjs` | Zero-model-token memory router — names the files most likely to hold the answer (BM25 over index rows + headers + bold lead-ins). It matches only what the index rows and headers say, so it is as good as the rows are. For long files, `--index` lists the matching *entries*, one line each (8 by default) and `--get <id>` reads only those (MEMORY-PROTOCOL.md §14) |
 | `tools/wick-ask.mjs` | Ask your memory a question and get the answer *from it* — or a plain "memory doesn't hold this". Router → paragraph chunks → a local model via ollama; no API key, no spend. On the publisher's own memory layer (not shipped): 17/24 answerable right, 24/24 unanswerable refused (MEMORY-PROTOCOL.md §9) |
 | `tools/wick-supersede.mjs` | Retire a fact that changed without erasing it — writes the new entry and tags the old one `[superseded: <date> → <id>]`; recall and ask skip it unless `--include-superseded` (MEMORY-PROTOCOL.md §14) |
 | `tools/wick-selfcheck.mjs` | End-to-end checks for stepwise retrieval and superseding: throwaway memory layers, the real CLIs, no dependencies, no model |
 | `tools/wick-release-check.mjs` | Release gate — every surface that names the version (wick-meta, CHANGELOG, README, git tag; `--site` adds the build script + download page) must agree, or it exits 1 |
 | `tools/wick-ledger.mjs` | The prediction ledger as a program: `add`, `due`, `resolve`, `report`. Brier scores and baselines are computed by code, not by the model. Each entry has a stable `@id`, so `resolve @a3f9 true` reaches the same entry however many others were resolved first |
-| `tools/wick-log.mjs` | Adds a session's note to `memory/log.md`, and can only add: every earlier note is checked to be still there before the file is saved. `import` brings in an older folder's `memory/sessions/` (MEMORY-PROTOCOL.md §16) |
+| `tools/wick-log.mjs` | Adds a session's note to `memory/log.md`, and can only add: every earlier note is checked to be still there before the file is saved. `import` brings in an older folder's `memory/sessions/` (MEMORY-PROTOCOL.md §16) `open` and `close` keep the open list, `pin` names a file to load every session (§17) |
 | `tools/wick-mirror.mjs` | Keeps `WICK.md` identical to `CLAUDE.md` (`--check`, `--write`) |
 | `.claude-plugin/`, `hooks/`, `output-styles/` | The Claude Code plugin: manifest, marketplace entry, session-start ledger check, and Wick's rules as an output style |
 | `tools/wick-scrub.mjs` | Pre-commit secret scanner for `memory/` — catches API keys, tokens, credentials before you push |
@@ -239,6 +327,8 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 | `tools/wick-public-readiness.mjs` | Scans for internal model identifiers, endpoints, codenames and role names before anything is published (run in CI) |
 | `tools/wick-observer.mjs` | A Claude Code PostToolUse hook that logs tool calls to `memory/.observations.jsonl` for the `wick-automate` skill to mine. No model, no network |
 | `memory/log.md` | Template: the running record, one short note per session, read first and whole |
+| `memory/open.md`, `memory/closed.md` | Templates: what is still open and who each thing waits on, and what was closed and how |
+| `memory/pinned.md` | Template: the files you said to go by. They load with every session |
 | `memory/about-you.md` | Template: who you are, your field, your preferences |
 | `memory/decisions.md` | Template: decision log with framework citations |
 | `memory/learning-journal.md` | Template: what Wick learns about working with you |
@@ -449,7 +539,7 @@ If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAIN
 
 ## Version & License
 
-**Version:** 3.0.0
+**Version:** 3.1.0
 **License:** [MIT](LICENSE) — fork it, modify it, run it commercially, build on it. That's the point.
 **Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see `LICENSE` for the trademark notice — nominative use is fine, branding a confusingly-similar derivative is not).
 **Training data:** Same MIT license. Fine-tune away — local, commercial, derivative, whatever suits you.
