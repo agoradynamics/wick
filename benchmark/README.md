@@ -286,7 +286,7 @@ The refusal set (14 questions, replies containing a refusal phrase): none 9, the
 
 #### v3.0.0, 2026-12-02 and 12-03
 
-Claude Opus 5.5 ran through Claude Code on a subscription, with the arms mixed together, and `qwen2.5:7b` ran on Ollama. All 150 answerable and 150 unanswerable questions were used. The judge was Claude Sonnet 5.5, not the Haiku 5.5 of November, so these numbers are compared with each other and not with the tables above. A blind hand grading of 40 Opus replies agreed with the judge on 37.
+Claude Opus 5.5 ran through Claude Code on a subscription, with the arms mixed together, and `qwen2.5:7b` ran on Ollama. All 150 answerable and 150 unanswerable questions were used. The judge was Claude Sonnet 5.5, not the Haiku 5.5 of November, so these numbers are compared with each other and not with the tables above. Claude Opus 5.5, the assistant that built the test, also labelled 40 Opus replies without seeing the judge's labels. The two agreed on 37.
 
 **The rule, written first:** v3.0.0 ships only if it is at most 3.0 points below v2.0.0 by both the phrase rule and the judge, on both models. That is stricter than the release rule above.
 
@@ -432,11 +432,11 @@ In the first reading, no memory scored 18.1% and the whole history in context 77
 
 The rule for v3.0.0 was written before its design had written anything: the new design's gap to plain notes minus the old design's, read in the same minutes, must be above 0 with the interval excluding 0. With the draft it was 25.0 [5.6, 44.4]. With the file that ships it is **38.2 [18.8, 56.9]**. "Beats plain notes" needed an interval above 0, and neither reading has one. "Matches plain notes" needed a lower end above -10: the shipping file meets it and the draft did not, so we say "about level" and leave it there.
 
-- The 48 memories were written once, with the draft. Only the reading was repeated. Seven grades changed between the two readings: three memory answers became right, one plain-notes answer became right and three became wrong. All seven were read by hand. Two of them, both about the person's preferences, could fairly have gone the other way. With both the other way, the difference from plain notes would be +6.3 points instead of +10.4.
+- The 48 memories were written once, with the draft. Only the reading was repeated. Seven grades changed between the two readings: three memory answers became right, one plain-notes answer became right and three became wrong. The assistant that built the test read all seven. Two of them, both about the person's preferences, could fairly have gone the other way. With both the other way, the difference from plain notes would be +6.3 points instead of +10.4.
 
 - The two sets are different histories. Each design is compared with plain notes on its own set.
 - v2.0.0's folder was not written again for the 48, to save usage.
-- A person graded 32 of the 240 answers blind. The judge agreed on all 32.
+- Claude Opus 5.5, the assistant that built the test, graded 32 of the 240 answers without seeing the judge's grades. The judge agreed on all 32. (Until 2026-12-03 this line said "a person". No person has graded these answers.)
 - About 5% of the writer's replies could not be applied in either design, because the reply's JSON did not parse. That session added nothing to memory.
 - In 3 of the 48 histories the writer rewrote the log and lost 23 to 40 notes. All 3 questions were answered wrong. `tools/wick-log.mjs` was written because of that, and it is not part of what was tested.
 
