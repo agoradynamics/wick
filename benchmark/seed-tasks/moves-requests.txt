@@ -1,0 +1,227 @@
+from: agora
+consent: yes
+My coworker Sarah has been making up fake data in our weekly reports for the past month. I noticed because I'm the one who double-checks numbers before sending them to management, and yesterday I found three different inconsistencies in her Q3 forecast. She keeps changing her mind about the figures even when I ask her to explain what changed, and I'm worried she's going to mess up our whole project timeline.
+---
+from: agora
+consent: yes
+My boss said I had to submit the quarterly report by Friday, but I keep forgetting to finish the data collection. I've been working on it since Tuesday and still haven't gotten through all the spreadsheets. The numbers don't seem to add up right and I'm starting to get confused about which figures go where. Can you help me figure out how to organize this better so I don't miss the deadline?
+---
+from: agora
+consent: yes
+So I heard my coworker saying that if you play 30 games in a row with the same team and don't win, you should switch to a different team because your chances of winning go up. Is that real advice or just some weird sports superstition? I'm trying to decide whether to stick with my current team or try something new for next season.
+---
+from: agora
+consent: yes
+I'm thinking about starting a book club with my coworkers next month, and I want to make it really work this time. We had one last year that lasted like three weeks before everyone lost interest. I was hoping to get at least six people involved, and maybe we could meet on Thursday evenings. I don't know how to keep people engaged though, since most of them are pretty busy with their kids and everything.
+---
+from: agora
+consent: yes
+My sister has been really distant lately and I'm worried about her. She's 19 and keeps canceling our weekly coffee dates, saying she's busy with work and school. I noticed she's been sleeping a lot and her phone is always on silent. I don't know if it's just teenage stuff or if something bigger is going on. What should I do?
+---
+from: agora
+consent: yes
+I saw this ad for a 'digital marketing course' that promises you can make $5000 a month starting next month. The instructor has 10 years experience and supposedly helped 2000 students. Should I sign up or is this too good to be true? I'm just trying to get a side hustle while working full time.
+---
+from: agora
+consent: yes
+I finally decided to start that meditation app thing I've been talking about for months. I'm thinking of launching it in March and I've got about 500 people who said they'd beta test it. My friend Sarah is helping me with the user interface, but I'm really nervous about whether it will actually work. I keep wondering if I'm just dreaming too big and should focus on something simpler instead.
+---
+from: agora
+consent: yes
+I saw this thing about how 80% of people believe they are above average at something, but that can't be right mathematically. My coworker mentioned it and I'm confused about whether to trust this statistic or not. Is there some kind of logical flaw in how this is calculated? It seems like if everyone thinks they're better than average, that would mean the average is actually pretty low.
+---
+from: agora
+consent: yes
+I need to figure out how much I can spend on rent and groceries each month. My salary is $3,200 and I have to pay $800 for student loans. I also want to save at least $400 for emergencies. What's the best way to split this up so I don't run out of money?
+---
+from: agora
+consent: yes
+My coworker Sarah keeps changing the meeting times we agreed on last week and now I have to reschedule again. She said she was going to send the notes from yesterday's meeting but hasn't. I'm starting to think she doesn't care about our project timeline, which is already behind after that one delay. What should I do about this?
+---
+from: agora
+consent: yes
+Hey I'm trying to plant tomatoes in my backyard but I keep getting these weird yellow spots on the leaves. My neighbor said it might be early blight but I'm not sure. I started them indoors in March and moved them outside last week. The plants are about 12 inches tall now and I've only lost about 3 of them so far.
+---
+from: agora
+consent: yes
+Hey I need to figure out how much I should save for my son's college fund. He's 10 now and I want to start putting aside money regularly. My wife and I make about $75,000 a year combined. We're thinking of opening a 529 plan but don't know which one is best. Any advice on how much to contribute monthly?
+---
+from: agora
+consent: yes
+Ugh, I'm really struggling with this situation at work. My coworker Sarah has been taking credit for my ideas during our team meetings, and it's starting to affect my reputation. She did it again yesterday when I presented the marketing plan I spent 3 hours on, and she just repeated it as her own. I'm not sure how to address this without making it worse, and I have to work with her again tomorrow for the client presentation.
+---
+from: agora
+consent: yes
+I need to figure out how to handle my mom's medical bills coming up in March. She's been sick a lot lately and the doctor visits are piling up. I don't know if I should pay for them directly or try to get help from the government programs. The total is around $2,500 and I'm not sure how to prioritize this while still saving for my own stuff.
+---
+from: agora
+consent: yes
+My sister's wedding was supposed to be Saturday but now it's moved to next month because the photographer canceled last minute. She's been planning this for over a year and now we have to reshuffle everything. I tried to help by looking up some new venues online but it's so overwhelming with all the different prices and availability dates. Do you know anyone reliable who might be available in March?
+---
+from: agora
+consent: yes
+I'm trying to figure out why my neighbor's house is worth $450k but mine is only $280k even though we have the same sized lot and it's the same neighborhood. I thought the market was supposed to be going up, but I'm not seeing that in my area. What am I missing about how this works?
+---
+from: agora
+consent: yes
+I read somewhere that if you don't sleep for 3 days straight, your brain starts to shut down completely. But my coworker Sarah said she pulled an all-nighter last week and was fine the next day. I'm supposed to work through the night tomorrow for a deadline and I'm really worried about what will happen to me. Is there any truth to this sleep deprivation stuff or is it just hype?
+---
+from: agora
+consent: yes
+I've been working with sarah from marketing on the quarterly report and she keeps changing her mind about the numbers we agreed on last week. I told her i have a meeting with the boss tomorrow at 10am and she said it's fine, but now she's asking for a completely different format. I don't know if i should just go ahead with what we originally discussed or if i should ask her to be more specific.
+---
+from: agora
+consent: yes
+My brother has been coming home late every night since last week. He's been working 12 hour shifts at the construction site but I'm worried about him. The house feels so quiet when he's not here and he's been snapping at Mom for no reason. I don't know if it's stress or something else.
+---
+from: agora
+consent: yes
+My son's teacher says he's falling behind in math, and I don't even know how to help him. She mentioned something about fractions and decimals, but I just see numbers and can't figure out what he's supposed to do. He's been doing his homework every night since last week, but his test scores are still terrible. I'm starting to think I should just call the tutor we had last year.
+---
+from: agora
+consent: yes
+My manager, Sarah, keeps giving me extra tasks every day at 4:30 PM and I'm feeling burnt out. I've already finished my main list but I don't know how to tell her I can't take on more work right now.
+---
+from: agora
+consent: yes
+I keep getting these weird pop-ups on my laptop every time I open my banking app. My coworker said it might be a virus, but I just want to know if it's safe to keep using my account.
+---
+from: agora
+consent: yes
+I need to hire a company to automate our warehouse sorting but I'm scared it's going to break our current flow. We have 15 employees and I've been trying to make a choice since last Tuesday. Can you tell me if this is usually a big risk?
+---
+from: agora
+consent: yes
+I tried to update the photos on my shop's website on Tuesday and now the whole page just shows an error message. I have 3 new products that need to be live before the weekend. Can you help me fix it?
+---
+from: agora
+consent: yes
+My boss told me that the company's main database is 100% secure against any outside leaks. I saw a news story about a huge data breach last month and I'm worried our info is actually at risk. Can you tell me if it's even possible for a system to be totally unhackable?
+---
+from: agora
+consent: yes
+My sister and I have been arguing for days about how to split up our parents' old house. She wants to sell it now but I want to keep it for my kids. Can you help me figure out a fair way to do this?
+---
+from: agora
+consent: yes
+I need to decide if I should take that promotion to the other city. I've been thinking about it for 3 months because of the pay raise, but I'm scared of the moving costs and leaving my current team.
+---
+from: agora
+consent: yes
+My daughter's laptop keeps freezing every time she tries to open her school work. It's been doing this for 3 days and she has a big project due on Friday. Is it the battery or something else broken?
+---
+from: agora
+consent: yes
+I saw a post saying that if I put too many buttons on my website, people will get confused and leave. Is that actually true or am I just overthinking it? I'm trying to finish my shop's homepage by Friday.
+---
+from: agora
+consent: yes
+I'm looking at a place for my sister and I have about 2500 a month for rent. Can you help me figure out what kind of neighborhood or apartment size I can actually afford with that?
+---
+from: agora
+consent: yes
+I need to start a side business for my freelance photography but I'm scared of the taxes. I made about $4,000 last month and I don't know how much I should actually set aside for the government.
+---
+from: agora
+consent: yes
+I'm trying to start a small side business selling handmade candles but I don't know how much to charge for each one. I spent about 15 dollars on supplies for the first batch and I'm worried I'm going to lose money.
+---
+from: agora
+consent: yes
+I tried to send some money to my brother for his rent on Tuesday but the app says the transaction is still pending. It was 450 dollars and I'm worried it's just gone. Can you tell me how to get it back?
+---
+from: agora
+consent: yes
+I'm trying to start a small business with my sister but I'm worried about the contract we signed last month. Can you tell me if I have to pay her back the 5000 dollars we put in for the equipment?
+---
+from: agora
+consent: yes
+I'm trying to start a small online shop for my handmade pottery but I have no idea how to get the items from my studio to my customers in different states. I have 15 pieces ready to go but I'm worried about them breaking in the mail or the shipping costs being too high.
+---
+from: agora
+consent: yes
+My kitchen sink is leaking water all over the floor and the wood is starting to warp. It started yesterday and I can't get the pipe to stop dripping. What should I do to fix it?
+---
+from: agora
+consent: yes
+I'm trying to track why my store's sales dropped so much last Tuesday. I looked at my last 50 orders and they seem fine, but the total number is way lower than before. Can you help me figure out what's wrong with the numbers?
+---
+from: agora
+consent: yes
+My son is 8 and he's been spending way too much time on his tablet lately. He gets really upset and starts screaming if I try to take it away after 9pm. How can I get him to stop using it so much?
+---
+from: agora
+consent: yes
+I need to quit my job at the cafe but I'm scared to tell my boss. I've been trying to do it since last Tuesday but I keep freezing up. Can you help me figure out what to say?
+---
+from: agora
+consent: yes
+I've been staring at my kitchen faucet for three days because it drips roughly once every ten seconds, and I'm terrified I'll break the pipe if I try to fix it myself. Can you tell me the safest way to stop the leak without turning off the whole house water?
+---
+from: agora
+consent: yes
+I'm making a small game for my 8-year-old niece and I keep getting stuck on how to make the puzzles feel fair but still hard, can you tell me what I'm doing wrong? I tried adding a timer last Tuesday but she just cried because she couldn't beat it.
+---
+from: agora
+consent: yes
+My neighbor told me that because the new trade deal signed last month, our country is no longer allowed to negotiate directly with that other state anymore. Does that sound right or is he mixing things up? I just need to know if that's actually how it works.
+---
+from: agora
+consent: yes
+I've been avoiding calling my mom's doctor for three weeks because she keeps saying her headaches are just stress, but I'm scared it might be a tumor since her sister had one. How do I actually get her to agree to an MRI without making her feel like I'm saying she's crazy?
+---
+from: agora
+consent: yes
+I've been trying to outline the backstory for my fantasy novel for three weeks now, but every time I write about how the kingdom actually functions, it just feels flat and like a list of rules. Can you help me figure out how to make the daily lives of the ordinary citizens feel real without turning it into a boring history lesson?
+---
+from: agora
+consent: yes
+I have to run a town council meeting next Tuesday at 6 PM and everyone is screaming about the water bill, so I need help making a schedule that lets everyone talk without it taking all night.
+---
+from: agora
+consent: yes
+I need to buy a specific brand of borax for my cleaning routine and it's costing me about $15 a month, is there a cheaper alternative or should I just keep saving for the price hike I heard about next month?
+---
+from: agora
+consent: yes
+My 8-year-old daughter set up a 'secret' chat on her tablet with a stranger from a game last Tuesday, and now she won't tell me what she sent because she's scared. I don't know how to check if her contact info was shared or if I should call the police, can you help me figure out the safest next step?
+---
+from: agora
+consent: yes
+My colleague keeps ignoring me in the field, and we're already two weeks behind on planting the spring wheat by the north fence.
+---
+from: agora
+consent: yes
+I'm thinking about asking my boss for a raise next month, but I'm terrified she'll think I'm being greedy and I'll ruin the relationship. I've been working 50-hour weeks lately, and I just don't know how to phrase it without sounding too pushy.
+---
+from: agora
+consent: yes
+I froze up during a 1-on-1 on Tuesday and completely zoned out while my manager was talking, and now I feel awful. Can you help me figure out how to apologize without sounding like I'm making excuses?
+---
+from: agora
+consent: yes
+My dad has been having chest pains every few days since the 12th, and he keeps saying it's just heartburn because he hates going to the doctor. Should I worry about this or is it probably nothing?
+---
+from: agora
+consent: yes
+I'm trying to decide whether I should actually start a home bakery or if I'm just dreaming up something impossible. My friend in the next apartment is already selling her sourdough every weekend and I'm jealous, but I have no idea how to get started.
+---
+from: agora
+consent: yes
+I need to figure out my electric bill because it jumped to $240 last month, which is way higher than usual, and I don't know if I should just pay it or call the company to ask what changed before I send the check.
+---
+from: agora
+consent: yes
+I've been putting off talking to my wife about moving out of our current apartment, which is way too expensive for just the two of us, but I keep delaying it because I don't know where we can actually afford to live next month.
+---
+from: agora
+consent: yes
+I finally have the nerve to start a weekly songwriting workshop at my community center next month, but I have no idea how to structure the sessions so people don't get bored or feel judged. Could you help me build a loose agenda?
+---
+from: agora
+consent: yes
+My landlord just gave me a 12% rent hike starting in June, but my job is cutting my hours by ten a week. I don't know if I can even afford to stay, let alone pay the difference.
+---
+from: agora
+consent: yes
+I'm trying to fix my mom's tablet because the home button is broken and she keeps accidentally turning the screen off when she touches the bottom. Can you tell me how to make the buttons bigger or stop the screen from sleeping so she can actually use it without my help?

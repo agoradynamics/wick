@@ -75,7 +75,7 @@ const kept = (before, after) => {
 const FIXTURE = {
   'index.md': `# Memory Index
 
-*Updated: 2026-08-01 · first written 2026-08-01*
+*Updated: 2026-12-03 · first written 2026-08-01*
 
 ## Core
 - [learning-journal](learning-journal.md) — how this person works: preferences, corrections (2026-08-03)
@@ -826,7 +826,9 @@ Running accuracy metrics across all resolved predictions.
 // ─── 7. the session log ────────────────────────────────────────────────────
 console.log('\n7. wick-log: notes are added, never lost');
 {
-  const tpl = { 'log.md': fs.readFileSync(path.join(ROOT, 'memory', 'log.md'), 'utf8'), 'index.md': fs.readFileSync(path.join(ROOT, 'memory', 'index.md'), 'utf8') };
+  // The log as it ships, without any notes this folder's own log may already hold.
+  const shipped = fs.readFileSync(path.join(ROOT, 'memory', 'log.md'), 'utf8').replace(/(\n-->\s*\n)[\s\S]*$/, '$1');
+  const tpl = { 'log.md': shipped, 'index.md': fs.readFileSync(path.join(ROOT, 'memory', 'index.md'), 'utf8') };
   const G = (a, dir, input) => {
     const r = spawnSync(process.execPath, [path.join(HERE, 'wick-log.mjs'), ...a], { cwd: ROOT, encoding: 'utf8', input, env: { ...process.env, WICK_MEMORY: dir } });
     return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
@@ -896,6 +898,25 @@ console.log('\n7. wick-log: notes are added, never lost');
   const huge = put(path.join(TMP, 'log-huge'), { 'log.md': '# Log\n\n' + Array.from({ length: 90 }, (_, i) => `## 2025-01-01: n${i}\n- ${'words here '.repeat(70)}\n`).join('\n') });
   const h = G(['status'], huge);
   check('a log longer than anything that was tested says so', h.code === 0 && /tested up to about 50 sessions/.test(h.out), h.out);
+
+  // What is open, and what is pinned.
+  const proj2 = path.join(TMP, 'open-project'), om = put(path.join(proj2, 'memory'), { ...tpl, 'index.md': '# Memory Index\n\n## Core\n- [open](open.md) — what is open (2026-01-01)\n', 'open.md': '# Open\n\n*Updated: 2026-01-01 · first written 2026-01-01*\n\nWhat is still open.\n' });
+  const p1 = G(['open', 'Book the cabin before March 1', '--waits', 'Nadia'], om), p2 = G(['open', 'An answer on the end time', '--waits', 'Ruth'], om), p3 = G(['open', 'an answer on the end time', '--waits', 'Ruth'], om);
+  const o1 = read(om, 'open.md');
+  check('open: each thing gets a number, who it waits on and a date; the same thing twice is one line', p1.code === 0 && p2.code === 0 && p3.code === 0 && (o1.match(/^- \[/gm) || []).length === 2 && o1.includes(`- [1] waits on Nadia: Book the cabin before March 1 · since ${TODAY}`) && o1.includes('- [2] waits on Ruth'), o1 + p1.err + p2.err);
+  check('open: its Updated stamp and index row move together', o1.includes(`*Updated: ${TODAY}`) && read(om, 'index.md').includes(`(${TODAY})`), read(om, 'index.md'));
+  const c1 = G(['close', '1', 'booked, cabin 4'], om), o2 = read(om, 'open.md'), cl = read(om, 'closed.md'), p4 = G(['open', 'Pack', '--waits', 'Nadia'], om);
+  check('close: the line leaves the open list, is in closed.md with how it ended, and its number is not used again', c1.code === 0 && !o2.includes('[1]') && o2.includes('[2]') && cl.includes('[1] waits on Nadia: Book the cabin before March 1') && cl.includes('booked, cabin 4') && p4.code === 0 && read(om, 'open.md').includes('- [3] waits on Nadia: Pack'), c1.err + o2 + cl);
+  const fl = put(path.join(TMP, 'open-long'), { 'open.md': '# Open\n\nWhat is still open.\n' }); let last; for (let k = 1; k <= 21; k++) last = G(['open', `thing ${k}`, '--waits', 'Sam'], fl);
+  check('a long list (over 20) is said to be long and still takes the line: nothing open is ever refused', last.code === 0 && /21 open\. A long list/.test(last.out) && (read(fl, 'open.md').match(/^- \[/gm) || []).length === 21, last.err + last.out);
+  fs.writeFileSync(path.join(proj2, 'handbook.md'), '# How we do things\n'); fs.writeFileSync(path.join(proj2, 'two words.md'), 'x\n');
+  const n1 = G(['pin', 'handbook.md', 'house rules'], om), n2 = G(['pin', 'handbook.md', 'again'], om), pn = read(om, 'pinned.md');
+  check('pin: the file is named once, with an at sign and a path from memory/, so that Claude Code loads it', n1.code === 0 && n2.code === 0 && (pn.match(/^- @\.\.\/handbook\.md : house rules$/gm) || []).length === 1, n1.err + pn);
+  fs.writeFileSync(path.join(proj2, 'house-rules.md'), 'x\n');
+  const w1 = G(['add', 'a talk', 'They go by the house rules for this'], om), w2 = G(['add', 'another', 'They go by handbook.md'], om), w3 = G(['add', 'a third', 'Nothing here'], om);
+  check('add: a note that names a document which is not pinned says so, and a pinned one does not', w1.code === 0 && /names house-rules\.md, and it is not pinned/.test(w1.out) && !/not pinned/.test(w2.out) && !/not pinned/.test(w3.out), w1.out + w2.out + w3.out);
+  const was = JSON.stringify(snap(om)), no = [['open without who', ['open', 'x'], 2], ['waits on "you"', ['open', 'x', '--waits', 'you'], 1], ['close a number that is not open', ['close', '99', 'done'], 1], ['close without how it ended', ['close', '2'], 2], ['pin a missing file', ['pin', 'nope.md', 'x'], 1], ['pin a file outside the project', ['pin', '../../x.md', 'x'], 1], ['pin a name with a space', ['pin', 'two words.md', 'x'], 1], ['--dry', ['open', 'y', '--waits', 'z', '--dry'], 0], ['--waits on another command', ['add', 'x', 'y', '--waits', 'z'], 2]].map(([w, a, code]) => [w, code, G(a, om)]).filter(([, code, r]) => r.code !== code);
+  check('open, close and pin refuse as documented, and a refusal changes nothing', !no.length && JSON.stringify(snap(om)) === was, no.map(([w, c, r]) => `${w}: exit ${r.code}, expected ${c}`).join('\n'));
 }
 
 if (!keep) fs.rmSync(TMP, { recursive: true, force: true });

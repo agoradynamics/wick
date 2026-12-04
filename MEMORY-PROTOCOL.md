@@ -828,3 +828,36 @@ A fact that changed is written in the new note ("was <old value>"). The old note
   version control.
 - The tested writer had no program: it wrote the file itself. The program was added after the test, because of what the
   test showed.
+
+---
+
+## 17. What is open, and what is pinned: always in view
+
+**Why.** A person comes back after four days and asks where things stand. What helps is not a fact about them. It is what was
+decided, what is still open, and who each thing waits on. v3.0.0 kept that only inside the notes. It also stopped opening a
+handbook the person had said to go by: in a trial of one person over 12 sessions it opened it in 5 of 11 later sessions, where
+Claude Code's own memory did so in 10. In the same trial "what is still open?" was the one request that every version got wrong.
+
+**What.** Two small files that load at the start of every session, with the log:
+
+| File | What it holds | How it changes |
+|---|---|---|
+| `memory/open.md` | one numbered line per open thing: who it waits on, what, since when | `node tools/wick-log.mjs open "<what>" --waits "<who>"`, and `close <number> "<how it ended>"`, which moves the line to `memory/closed.md` |
+| `memory/pinned.md` | the files the person said to go by | `node tools/wick-log.mjs pin <file> "<what it is>"`. Delete a line to unpin |
+
+**How they load.** `CLAUDE.md` names them with an at sign, and Claude Code puts the files in front of the model before the first
+message. A pinned file is named the same way inside `pinned.md`, so it loads too. No tool call is needed, and nothing has to
+remember to look. In a tool that does not know the at sign, the model is told to read them first. If your own `CLAUDE.md` points
+to Wick (Mode B), write `@WICK.md` in it, or the three files will not load by themselves.
+
+**Coming back.** When the person returns to the work, Wick starts with where things stand: what is done, what is open and who it
+waits on, and the next step.
+
+**Honest limits.**
+
+- What loads every session costs tokens every session. Pin a page, not a book. The program warns above 24 KB.
+- Text that loads this way stands closer to instructions than a file the model opens. Pin only files you wrote or trust.
+- Numbers and lines are kept by the program. Whether the right things get on the list is the model's judgment and your yes. In the first trial a small
+  model put 31 lines on it in 12 sessions, most of them its own suggestions and doubts. `/reflect` now says what counts. Over 36 sessions and
+  three projects a larger model still kept 25, and it lost nothing. A cap of fifteen was tried and taken out:
+  to stay under it, the model let go of three things that were still open. Only the person lets go of something.

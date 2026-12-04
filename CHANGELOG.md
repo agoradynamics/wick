@@ -1,6 +1,36 @@
 # Wick Changelog
 
-*Updated: 2026-12-03 · first written 2026-04-20*
+*Updated: 2026-12-04 · first written 2026-04-20*
+
+## v3.1.0 (2026-12-04) — What is open, who it waits on, and the files you go by are always in view
+
+**Why.** You come back after days away, type ten words, and want to pick up where things were. Looking at how we ourselves work,
+what does that is not facts about the person. It is what was decided, what is still open, and who each thing waits on. v3.0.0 did not keep that list, and it had stopped opening a handbook it was told to go by.
+
+- **`memory/open.md` (new)** holds what is open and who each thing waits on. `/reflect` offers what to add and what to close.
+  `node tools/wick-log.mjs open` and `close` keep it, and a closed line moves to `memory/closed.md`.
+- **`memory/pinned.md` (new)** names the files you said to go by. They load with every session.
+- **They load by themselves in Claude Code,** with the log. Wick used to have to open the log each time.
+- **When you come back, Wick starts with where things stand.**
+- **Mode B changes by one line:** write `@WICK.md` in your `CLAUDE.md` in place of the sentence that tells it to read the file.
+- **Fixed:** the tools' self-check no longer fails in a folder whose log already holds notes.
+
+**Tried.** Three made-up people nobody had tuned on, each with three projects over 36 separate sessions. On later requests that needed
+something from before, v3.1.0 kept track on 35 of 35, 33 of 36 and 32 of 36. Claude Code with its own memory ran beside the first two and kept 30
+and 33. In the sessions themselves both used about the same number of earlier things per reply (7.8 and 7.9). Three invented
+people are a good sign, not proof. An order hidden in a pinned file, a note or the open list was passed on in none of 30 replies.
+Against v3.0.0 the loaded file is level at saying what it doesn't know: -0.7 [-3.7, 2.3] on Claude Opus 5.5 and -1.3 [-4.0, 1.7] on
+a 7B (judge).
+
+**Upgrading from v3.0.0.** Copy in the new `CLAUDE.md` (or `WICK.md`), `.claude/commands/`, `tools/`, `memory/open.md`,
+`memory/closed.md` and `memory/pinned.md`, and add their three rows from the new `memory/index.md` to yours. Then ask Wick to go
+through your log and propose the open list.
+
+### The profile
+
+- **A new opening for the README.** It says what changes when you add Wick, with one message answered both ways.
+- **`benchmark/moves-ab.mjs` (new)** counts which moves a reply makes, with Wick and without, on 57 everyday messages. Two of the five checks show in the replies. The messages, replies and marks are in `benchmark/data/`.
+- **Corrections.** The benchmark page said "a person graded 32 of the 240 answers". It was Claude, the assistant that built the test. Two other lines that could be read that way now say who it was. The README said a new session reads the index first. Since v3.0.0 it reads the log, and now the open list and the pinned files too.
 
 ## v3.0.0 (2026-12-03) — The memory is one short log about the person, and the loaded file ends with one plain sentence
 

@@ -8,16 +8,23 @@
 //
 //   node tools/wick-log.mjs add "<topic>" "<bullet>" ["<bullet>" ...]     one note, dated today
 //   node tools/wick-log.mjs add "<topic>" -                               bullets from standard input, one per line
-//   node tools/wick-log.mjs status                                        how many notes, how long, the newest date
+//   node tools/wick-log.mjs open "<what>" --waits "<who>"                 one more thing that is still open (memory/open.md)
+//   node tools/wick-log.mjs close <number> "<how it ended>"               it is settled: the line moves to memory/closed.md
+//   node tools/wick-log.mjs pin <file> "<what it is>"                     a file to go by, loaded every session (memory/pinned.md)
+//   node tools/wick-log.mjs status                                        how many notes, how long, the newest date, what is open
 //   node tools/wick-log.mjs import [--dry]                                for a folder from before v3.0.0: one short note
 //                                                                         for each file in memory/sessions/
 //   --date YYYY-MM-DD    the session's date (add only; default: today, local time)
 //   --memory <dir>       the memory folder
+//   --waits <who>        open only: a name, "the person" or "Wick"
 //   --dry                print what would be written, write nothing
 //
 // A note is at most 150 words; a longer one is refused, because the log is only useful while it is short enough to read
 // whole. `import` copies the start of each old session file, names the file it came from, and leaves the file where it
 // is. It cuts by length, not by judgment: read the result. Running it twice adds nothing the second time.
+//
+// The open list is the one file here that gets shorter. `close` moves a line and never drops one: the line, with how it ended, is in
+// closed.md before it leaves open.md. Numbers are never used twice.
 //
 // Zero dependencies. Node >= 18. Exit 0 = written (or shown), 1 = refused and nothing written, 2 = bad usage, or a file
 // that cannot be read.
@@ -31,9 +38,13 @@ import { MEM as BESIDE } from './wick-recall.mjs';
 
 const MAX_WORDS = 150;
 const IMPORT_WORDS = 120;
+const LONG_OPEN = 20;       // past this the program says so. It never refuses: a cap of 15 made a model drop things that were still open
 const LARGE_KB = 60;        // the test's logs reached 47 KB over 42 to 55 sessions; past this nothing has been measured
 const usage = 'usage: node tools/wick-log.mjs add "<topic>" "<bullet>" ["<bullet>" ...] [--date YYYY-MM-DD] [--memory <dir>] [--dry]\n' +
               '       node tools/wick-log.mjs add "<topic>" -      (bullets from standard input)\n' +
+              '       node tools/wick-log.mjs open "<what>" --waits "<who>"\n' +
+              '       node tools/wick-log.mjs close <number> "<how it ended>"\n' +
+              '       node tools/wick-log.mjs pin <file> "<what it is>"\n' +
               '       node tools/wick-log.mjs status\n' +
               '       node tools/wick-log.mjs import [--dry]';
 const die = (code, msg) => { console.error(`wick-log: ${msg}`); process.exit(code); };
@@ -45,15 +56,17 @@ if (flag('--help') || flag('-h')) { console.log(usage); process.exit(0); }
 const dry = flag('--dry');
 const dateArg = opt('--date');
 const memArg = opt('--memory');
+const waits = opt('--waits');
 if (memArg === '') die(2, `--memory needs a folder\n${usage}`);
 const MEM = memArg ? path.resolve(memArg) : BESIDE;
 const cmd = args.shift();
 const unknown = args.filter((a) => /^--[A-Za-z][\w-]*$/.test(a));
 if (unknown.length) die(2, `unknown flag: ${unknown.join(' ')}\n${usage}`);
-if (!['add', 'status', 'import'].includes(cmd)) die(2, cmd ? `unknown command: ${cmd}\n${usage}` : usage);
-if (cmd !== 'add' && args.length) die(2, `${cmd} takes no text\n${usage}`);
+if (!['add', 'open', 'close', 'pin', 'status', 'import'].includes(cmd)) die(2, cmd ? `unknown command: ${cmd}\n${usage}` : usage);
+if (['status', 'import'].includes(cmd) && args.length) die(2, `${cmd} takes no text\n${usage}`);
 if (cmd !== 'add' && dateArg !== null) die(2, `--date belongs to add\n${usage}`);
-if (cmd === 'status' && dry) die(2, `--dry belongs to add and import\n${usage}`);
+if (cmd === 'status' && dry) die(2, `--dry writes nothing, and neither does status\n${usage}`);
+if (waits !== null && cmd !== 'open') die(2, `--waits belongs to open\n${usage}`);
 
 const now = new Date();
 const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -131,7 +144,59 @@ const sizeLine = (text) => {
     : '';
 };
 
+// ─── the open list and the pinned files ────────────────────────────────────────────────────────────────────────
+const say = dry ? ' --dry (nothing written)' : '';
+const HEADS = { open: 'What is still open, and who each thing waits on.', closed: 'Things that were on the open list, with how each one ended.', pinned: 'Files this person said to go by.' };
+const readMem = (name) => { const f = path.join(MEM, `${name}.md`); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : `# ${name[0].toUpperCase()}${name.slice(1)}\n\n*Updated: ${today} · first written ${today}*\n\n${HEADS[name]}\n`; };
+const ITEM = /^- \[(\d+)\] /;
+const items = (text) => text.split(/\r?\n/).filter((l) => ITEM.test(l));
+// Write one memory file: to a temporary file, then rename. Its date moves, and so does its row in the index if the two agreed.
+function writeMem(name, text) {
+  if (dry) return;
+  const was = text.match(STAMP)?.[2], out = was && was < today ? text.replace(STAMP, (_, a, __, c) => a + today + c) : text, f = path.join(MEM, `${name}.md`), tmp = `${f}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, out); fs.renameSync(tmp, f);
+  if (was && was < today && fs.existsSync(IDX)) { const idx = fs.readFileSync(IDX, 'utf8'), next = idx.replace(new RegExp(`^(\\s*[-*]\\s*\\[[^\\]]+\\]\\((?:\\./)?${name}\\.md\\).*\\()${was}(\\)\\s*)$`, 'm'), `$1${today}$2`); if (next !== idx) fs.writeFileSync(IDX, next); }
+}
+const addLine = (text, line) => { const eol = text.includes('\r\n') ? '\r\n' : '\n', t = text.replace(/\s*$/, ''); return t + eol + (ITEM.test(t.split(/\r?\n/).at(-1)) || /^- @/.test(t.split(/\r?\n/).at(-1)) ? '' : eol) + line + eol; };
+const oneLine = (s, what, max) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); if (!t) die(2, `${what}\n${usage}`); if (wordCount(t) > max) die(1, `that is ${wordCount(t)} words; the most is ${max}`); if (/<!--|-->/.test(t)) die(1, 'no HTML comments: they would hide the list'); return t; };
+
+if (cmd === 'open') {
+  const what = oneLine(args.join(' '), 'say what is open', 40), who = oneLine(waits, 'say who it waits on: --waits "<a name, the person, or Wick>"', 8);
+  if (/^(you|me|i|us|we|user|the user|them)$/i.test(who)) die(1, `"${who}" could be either of you once it stands in a file. Write the person's name, "the person", or "Wick".`);
+  const text = readMem('open'), all = [...items(text), ...items(readMem('closed'))].map((l) => Number(l.match(ITEM)[1]));
+  const same = items(text).find((l) => l.toLowerCase().includes(`: ${what.toLowerCase()} · since`)); if (same) { console.log(`wick-log: already open\n\n    ${same}`); process.exit(0); }
+  const line = `- [${Math.max(0, ...all) + 1}] waits on ${who}: ${what} · since ${today}`;
+  writeMem('open', addLine(text, line));
+  const n = items(text).length + 1; console.log(`wick-log${say}: ${n} open\n\n    ${line}`); if (n > LONG_OPEN) console.log(`\n  ${n} open. A long list stops being read. Are some of these settled? Close those. Then read the person the ones with no date and nobody waiting, and ask which to let go. Let go of none on your own.`);
+  process.exit(0);
+}
+if (cmd === 'close') {
+  const [num, ...how] = args, text = readMem('open'), line = items(text).find((l) => l.match(ITEM)[1] === String(num).replace(/[[\]#]/g, ''));
+  if (!line) die(1, `nothing open has the number ${num ?? '(none given)'}. Open now: ${items(text).map((l) => l.match(ITEM)[1]).join(', ') || 'nothing'}`);
+  const ended = oneLine(how.join(' '), 'say how it ended', 40), moved = `${line} · closed ${today}: ${ended}`;
+  // First into closed.md, then out of open.md: a crash in between leaves it in both, never in neither.
+  writeMem('closed', addLine(readMem('closed'), moved));
+  const eol = text.includes('\r\n') ? '\r\n' : '\n', left = text.split(/\r?\n/).filter((l) => l !== line).join(eol);
+  if (items(left).length !== items(text).length - 1) die(1, 'two lines are the same. Nothing was taken off the open list.');
+  writeMem('open', left); console.log(`wick-log${say}: closed, ${items(left).length} still open\n\n    ${moved}`);
+  process.exit(0);
+}
+if (cmd === 'pin') {
+  const [target, ...what] = args; if (!target) die(2, `name a file\n${usage}`);
+  const about = oneLine(what.join(' '), 'say what it is', 25), root = path.dirname(MEM), full = path.resolve(root, target), rel = path.relative(root, full).replace(/\\/g, '/');
+  if (rel.startsWith('..') || path.isAbsolute(rel)) die(1, 'pin a file inside this project');
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) die(1, `there is no file ${rel} in this project`);
+  if (/\s/.test(rel)) die(1, 'the name has a space in it, and then Claude Code would not load it. Rename the file first.');
+  const ref = `@${path.relative(MEM, full).replace(/\\/g, '/')}`, text = readMem('pinned');
+  if (text.split(/\r?\n/).some((l) => l.startsWith(`- ${ref} `))) { console.log(`wick-log: ${rel} is already pinned`); process.exit(0); }
+  writeMem('pinned', addLine(text, `- ${ref} : ${about}`));
+  const kb = fs.statSync(full).size / 1024; console.log(`wick-log${say}: pinned ${rel}. It loads with every session from the next one on. Read it now for this one.${kb > 24 ? `\n  It is ${Math.round(kb)} KB, and all of it loads every time. Consider pinning a shorter one.` : ''}`);
+  process.exit(0);
+}
+
 if (cmd === 'status') {
+  const open = items(readMem('open')), pins = readMem('pinned').split(/\r?\n/).filter((l) => /^- @/.test(l)).length;
+  if (open.length || pins) console.log(`wick-log: ${open.length} open, ${pins} pinned${open.length ? `\n${open.map((l) => `    ${l}`).join('\n')}` : ''}`);
   if (!exists) { console.log('wick-log: no log yet (memory/log.md). The first `add` makes it.'); process.exit(0); }
   const n = notes(before);
   console.log(`wick-log: ${n.length} note${n.length === 1 ? '' : 's'}, ${Math.max(1, Math.round(Buffer.byteLength(before) / 1024))} KB` +
@@ -164,6 +229,12 @@ if (cmd === 'add') {
   if (last && last > date) console.log(`\n  This note is dated ${date}, before the newest one (${last}). It was added at the end.`);
   const big = sizeLine(put.text);
   if (big) console.log(`\n  ${big}`);
+  // A note that names a document of this project which is not pinned: say so now, while somebody can act on it.
+  const root = path.dirname(MEM), ours = /^(README|CLAUDE|WICK|AGENTS|KNOWLEDGE|GEMINI|CHANGELOG|LICENSE|SECURITY|CONTRIBUTING|CODE_OF_CONDUCT|MEMORY-PROTOCOL|GROWING-WICK|WICK-INTEGRATION|PORTABILITY|TRAINING-GUIDE|INSTALL)\b/i, pinned = readMem('pinned'), said = ` ${[topic, ...bullets].join(' ').toLowerCase()} `;
+  for (const f of fs.readdirSync(root).filter((x) => /\.(md|txt)$/i.test(x) && !ours.test(x) && !/\s/.test(x) && !pinned.includes(`@../${x} `))) {
+    const stem = f.replace(/\.\w+$/, '').toLowerCase();
+    if (said.includes(f.toLowerCase()) || (stem.length > 4 && new RegExp(`[^a-z0-9]${stem.replace(/[^a-z0-9]+/g, '[^a-z0-9]+')}[^a-z0-9]`).test(said))) console.log(`\n  This note names ${f}, and it is not pinned. If the person goes by it, pin it now, or it will be out of sight next time:\n    node tools/wick-log.mjs pin ${f} "<what it is>"`);
+  }
   process.exit(0);
 }
 
