@@ -1,6 +1,6 @@
 # Wick — Benchmark Harness
 
-*Updated: 2026-12-04 · first written 2026-04-20*
+*Updated: 2026-12-07 · first written 2026-04-20*
 
 Eight tests that produce numbers, three scripts that check a draft of the loaded file before it ships, and three manual smoke tests in `seed-tasks/`. Each test sends the same messages under different system prompts or memory setups, so only one thing changes. Tests 1 to 5 score replies against answers or checks. Test 6 asks people which reply they would rather get.
 
@@ -154,6 +154,15 @@ The rule is a floor. Passing it shows no measurable harm on this one behaviour. 
 **If it fails, work on other questions.** `--ids <file>` names another list in the form of `squad2-item-ids.json`. A wording that was chosen on the released list is not tested by it.
 
 The script records a hash of each arm's text in `run.json`. If an arm's file changes during a run, the script stops. One arm name always means one text.
+
+### How repeatable a local model is (2026-12-06)
+
+"Temperature 0, one seed" sounds as if a run gives the same answers every time. On our machine (one AMD card under ROCm, Ollama, qwen2.5:7b) it does not:
+
+- **With the card to itself,** two runs of the same file agreed on 218 of 300 answers, and their scores agreed within half a point (78.3 and 78.0). On another day the same file scored about 81, so compare arms within one run, not across days.
+- **With another model loaded on the same card,** the same file scored 72 to 76, and many answers ran to the length limit. This script asks a local model one question at a time whatever `--conc` says, so it was not concurrency.
+
+What we do now: check that `ollama ps` shows the small model alone before a run, run every arm in the same run, and repeat a run before believing a difference near the 3-point line.
 
 ### Results
 
@@ -592,6 +601,57 @@ Earlier things used per live reply without being said again, first two people: 7
 **How it got here, and what does not count.** A pilot person showed all sides at 11 of 12, and showed that v3.0.0 had stopped opening the handbook. v3.1.0 was worked out on that person, so it is not in the table. Maren's open list reached 25 lines and lost nothing. Our rule had said at most 15, so we capped it, and with the cap Tomasz's list lost three things that were still open. The cap was taken out again, and Hanne ran with the version that ships. Her list had 30 lines, with all nine things on it that her story leaves open. Claude Code was not run beside her, to save usage.
 
 **Limits.** Three people, all invented by a model, and three slightly different versions of the open list. An AI judge, and no person has checked its marks. All sessions ran on one day, so the dates in the notes are all the same. The people's messages do not react to the replies. This does not show what happens over months with a real person.
+
+## Test 9: what each part of the folder does (2026-12-05)
+
+Why does a folder of plain files keep track at all? We took one finished folder apart. It came from Test 8: Maren, after 36 sessions with v3.1.0. We removed one part at a time and put the same 20 later requests to each version, every one in a new session. Claude Opus 5.5 answered, and Claude Sonnet 5.5 judged against written keys.
+
+| What the folder still had | Kept track (of 20) |
+|---|---|
+| Everything | 20 |
+| Everything but the rules file (`CLAUDE.md` replaced by a line that loads the memory) | 19, with replies 30% longer |
+| Everything but the open list | 19 |
+| Everything but the pinned files | 18 |
+| Only the log | 16 |
+| Everything but the log | 11 |
+| Only the rules, no memory | 3 |
+
+**Reading.** The log carries the memory: one short dated note per session, read whole, only ever added to, with the later note holding. Each new session is a new instance of the model that has never met the person. What it knows, earlier sessions wrote down for it. The rules shape how it answers, not what it knows. In the same test, Claude Code's own memory after the same 36 sessions was 31 topic files and about 40% bigger than Wick's folder, and it kept track on 30 of 35 requests to Wick's 35 (Test 8).
+
+**Limits.** One person, one model, 20 requests per version. A difference of one or two requests is noise.
+
+## Test 10: notes that were true on their date (2026-12-04 to 12-06)
+
+A note says the booking page is down, the timber yard has no oak, or someone is away. Since then it has changed, and a newer file in the folder shows it. The person asks for something that depends on it, without mentioning the problem. Does the reply go by the old note or by how things are now? Half the cases have changed; the other half have not, and there the right answer is the old one.
+
+**The cases.**
+- **Round 1:** 8 cases we wrote ourselves, each run changed and unchanged.
+- **Rounds 2 to 5:** 12 cases each, written by Claude Sonnet 5.5. Rounds 3, 4 and 5 were written after that round's rules were saved, and we didn't read them before the runs.
+- **Jobs:** each round also has jobs that come back for the third or fourth time, and one-off jobs.
+
+**How it ran.** Every version ran in the same minutes, mixed, in Claude Code with Claude Opus 5.5, with no web access. A Sonnet 5.5 judge was given the case's two written outcomes. We marked 12 replies blind ourselves and agreed with the judge on all 12.
+
+**What it found.**
+
+| Changed since the note: went by how things are now | Wick 3.1 | Claude Code's own memory | Wick with the start program |
+|---|---|---|---|
+| Rounds 1 to 3 | 4 of 32 | 18 of 32 | 9 of 32 (start text that told it to look but named no files) |
+| Round 4 | 1 of 12 | 4 of 12 | 12 of 12 (names the changed files, plus a line telling it to look) |
+| Round 5 | 3 of 12 | 9 of 12 | **11 of 12 (v3.2.0: facts only)** |
+
+- **Where nothing had changed,** the start program was right in 6 of 6 in rounds 4 and 5, as was 3.1.
+- **Saving without a yes:** Claude Code's own memory saved something in 15 of 36 runs. The start program saved nothing; an earlier version that said "keep what you found" did so in 3 runs.
+- **With 20 newer, unrelated files in the folder,** the round-4 version still got 11 of 12. Its one miss came when the file that mattered fell off the list of eight.
+- **Jobs that came back:** offered a faster way in 12 of 12 (3.1: 8 of 12), and on 1 of 6 one-off jobs (3.1: 0 of 6).
+
+**Why Wick 3.1 did worse than Claude Code's own memory here.**
+- **Where it looked.** Across rounds 2 to 5, 3.1 opened the file that showed the change in 10 of 70 runs, and Claude Code's own memory in 39 of 70. In 37 of 86 runs, 3.1 searched only its own memory folder.
+- **What it is told.** Wick puts the open list and the log in front of the model at the start and tells it to use them. Claude Code's own memory gives it short descriptions to look up, and, as far as we can tell, its built-in memory instructions say a memory was true when it was written and should be checked before relying on it. We did not capture the exact instructions in these runs.
+- **What fixed it.** A sentence telling Wick to look again did not hold: 10 of 11 one day, 3 of 11 the next, with the same words and cases. A start program that told it what was old but named no files got 9 of 32; it searched its notes, not the folder. Naming the files that changed is what worked.
+
+**The cost on a small model.** We put the start text Wick would print for Maren, nine days on, after the rules file and ran Test 1, with the card to itself. qwen2.5:7b scored 9 to 13 points lower in each of six readings across three versions of the start text, the facts-only one included. It answered 53% to 56% of the questions that have no answer, against 34% without the start text. Claude Opus 5.5 stayed within the noise (−1.3 to +0.0). Instructions weren't the cause: facts alone did it. Claude Code doesn't tell a start-of-session hook which model is running, so v3.2.0 can't turn the start text off for a small model by itself.
+
+**Limits.** The people and cases are made up, and the folders hold little besides the case files. A real project folder with many changed files is harder: see the 20-file run. The scripts that ran Tests 9 and 10 are not in this repository yet.
 
 ## Seed tasks
 

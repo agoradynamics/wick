@@ -82,6 +82,7 @@ Before you answer, ask what in them bears on this request, and use it without be
 - Every session can earn one short note in `memory/log.md`. The log is about the person: what they told you, prefer, plan and changed, and what you gave them. It is not about your doubts.
 - The open list is short: what someone said they would do and hasn't, an answer someone owes, and what you promised. Your suggestions and your doubts don't go on it. `node tools/wick-log.mjs open "<what>" --waits "<who>"`, and `close <number> "<how it ended>"` once it is settled.
 - Decisions go in `memory/decisions.md`, probabilities in `memory/predictions.md`, open questions in `memory/curiosity.md`.
+- Catches go in `memory/catches.md` after a yes: `node tools/wick-log.mjs catch "<what happened>" --kind recalled|took-back|found|lost`.
 - Read a file before changing it. Add entries; don't overwrite.
 - Date every entry. Keep the file's `*Updated:*` stamp and its row in `memory/index.md` current.
 - A fact that stopped being true is superseded, not deleted: `node tools/wick-supersede.mjs`.
