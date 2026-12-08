@@ -161,7 +161,7 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 - **Small local models mostly ignore long instruction files.** A 7B model showed the v1.9 file's habit of offering to log a gap in 2 of 300 answers.
 - **The same Claude, with the same file and settings, can behave differently an hour later.** One version showed its file names or level numbers in 16 of 30 replies, and about an hour later in 3 of the same 30. We now run every version in the same minutes, and we would distrust any comparison that didn't.
 
-- **A block of facts at the start of the prompt costs a small model.** With the start text v3.2.0 prints in front of it, qwen2.5:7b answered more of the questions that have no answer and scored 9 to 13 points lower. Claude stayed within the noise. If you run a small local model in Claude Code, take the start hook out of `.claude/settings.json`.
+- **A block of facts at the start of the prompt costs a small model.** With the start text v3.2.0 prints in front of it, qwen2.5:7b answered more of the questions that have no answer and scored 7.3 points lower (3.7 with the facts alone). Claude stayed within the noise. If you run a small local model in Claude Code, take the start hook out of `.claude/settings.json`.
 
 The tests, the tables and how to run them yourself are in [`benchmark/README.md`](benchmark/README.md).
 

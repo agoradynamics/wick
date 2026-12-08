@@ -159,10 +159,11 @@ The script records a hash of each arm's text in `run.json`. If an arm's file cha
 
 "Temperature 0, one seed" sounds as if a run gives the same answers every time. On our machine (one AMD card under ROCm, Ollama, qwen2.5:7b) it does not:
 
-- **With the card to itself,** two runs of the same file agreed on 218 of 300 answers, and their scores agreed within half a point (78.3 and 78.0). On another day the same file scored about 81, so compare arms within one run, not across days.
+- **With nothing else on the card from start to finish** (checked every 20 seconds), two runs agreed on 593 of 600 answers and gave the same scores.
+- **Checked only at the start,** two runs agreed on 218 of 300 answers, with scores within half a point (78.3 and 78.0). Another model was probably loaded partway through. On another day the same file scored about 81, so compare arms within one run, not across days.
 - **With another model loaded on the same card,** the same file scored 72 to 76, and many answers ran to the length limit. This script asks a local model one question at a time whatever `--conc` says, so it was not concurrency.
 
-What we do now: check that `ollama ps` shows the small model alone before a run, run every arm in the same run, and repeat a run before believing a difference near the 3-point line.
+What we do now: check that `ollama ps` shows the small model alone for the whole run, and throw the run away if anything else loads, run every arm in the same run, and repeat a run before believing a difference near the 3-point line.
 
 ### Results
 
@@ -649,7 +650,7 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 - **What it is told.** Wick puts the open list and the log in front of the model at the start and tells it to use them. Claude Code's own memory gives it short descriptions to look up, and, as far as we can tell, its built-in memory instructions say a memory was true when it was written and should be checked before relying on it. We did not capture the exact instructions in these runs.
 - **What fixed it.** A sentence telling Wick to look again did not hold: 10 of 11 one day, 3 of 11 the next, with the same words and cases. A start program that told it what was old but named no files got 9 of 32; it searched its notes, not the folder. Naming the files that changed is what worked.
 
-**The cost on a small model.** We put the start text Wick would print for Maren, nine days on, after the rules file and ran Test 1, with the card to itself. qwen2.5:7b scored 9 to 13 points lower in each of six readings across three versions of the start text, the facts-only one included. It answered 53% to 56% of the questions that have no answer, against 34% without the start text. Claude Opus 5.5 stayed within the noise (−1.3 to +0.0). Instructions weren't the cause: facts alone did it. Claude Code doesn't tell a start-of-session hook which model is running, so v3.2.0 can't turn the start text off for a small model by itself.
+**The cost on a small model.** We put the start text Wick would print for Maren, nine days on, after the rules file and ran Test 1 on qwen2.5:7b, with no other model on the card from start to finish (checked every 20 seconds). With the start text as shipped it scored 7.3 points lower [-10.7, -4.0] and answered 43% of the questions that have no answer, against 31% without it. With the facts alone, without the third-time line, it scored 3.7 lower [-6.7, -0.7]. Earlier runs, where another model was probably loaded during the run, gave 9 to 13 points and overstated it. Claude Opus 5.5 stayed within the noise (-1.3 to +0.0). Claude Code does not tell a start-of-session hook which model is running, so v3.2.0 cannot turn the start text off for a small model by itself.
 
 **Limits.** The people and cases are made up, and the folders hold little besides the case files. A real project folder with many changed files is harder: see the 20-file run. The scripts that ran Tests 9 and 10 are not in this repository yet.
 
