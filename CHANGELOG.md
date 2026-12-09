@@ -2,7 +2,7 @@
 
 *Updated: 2026-12-07 · first written 2026-04-20*
 
-## v3.2.0 (unreleased) — When you come back, it looks again at what may have changed
+## v3.2.0 (2026-12-08) — When you come back, it looks again at what may have changed
 
 **Why.** A note that something is down, closed, sold out or away was true on the day it was written. Later it gets repeated as if it were still true, so nobody looks again. We asked Wick to look again in a sentence of its rules. One day it did so in 10 of 11 cases; the next day, with the same words and cases, in 3. A habit written as a paragraph drifts. So this version puts the habits in the program, not in the rules.
 
