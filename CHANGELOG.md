@@ -1,6 +1,36 @@
 # Wick Changelog
 
-*Updated: 2026-12-04 · first written 2026-04-20*
+*Updated: 2026-12-07 · first written 2026-04-20*
+
+## v3.2.0 (2026-12-08) — When you come back, it looks again at what may have changed
+
+**Why.** A note that something is down, closed, sold out or away was true on the day it was written. Later it gets repeated as if it were still true, so nobody looks again. We asked Wick to look again in a sentence of its rules. One day it did so in 10 of 11 cases; the next day, with the same words and cases, in 3. A habit written as a paragraph drifts. So this version puts the habits in the program, not in the rules.
+
+- **The start of a session (new).** In Claude Code, `node tools/wick-log.mjs start` runs when a session opens (a start-of-session hook) and prints facts only:
+  - the time, from the computer's clock;
+  - what is still open that nobody has looked at again, with who it waits on and for how many days;
+  - up to four old notes that said something was down, closed, away or not working;
+  - up to eight files in the project folder that changed since the oldest of those.
+
+  It writes nothing.
+- **The third time (new).** When the log holds three or more notes, the start text adds one line: when the same kind of job comes back a third time, do it, then offer once a way to make the next time easier (a small program, a template, a checklist or a kept note).
+- **Times on every entry.** `open`, `close`, `pin` and the new commands stamp the date and the time from the clock, never a guess.
+- **`node tools/wick-log.mjs seen <number> "<what was found>"` (new)** marks an open item as checked again, with the time and what was found. It runs after a yes.
+- **The book of catches (new).** `memory/catches.md` holds what Wick brought up that you hadn't asked for, took back, found outside what you pointed at, or lost. `/reflect` names a catch when a session had one and asks whether it goes in, and `node tools/wick-log.mjs catch "<what happened>" --kind recalled|took-back|found|lost` writes it. You decide what goes in. It isn't read at the start of a session.
+- **The rules file changes by one line,** about the book of catches.
+- **The plugin** runs the start program too.
+
+**Tried.** Every test below was written down before it ran. The people are made up, and Claude Opus 5.5 answered in Claude Code. See Tests 9 and 10 in `benchmark/README.md`.
+- **Old notes on new cases.** On 12 new cases written by another model, this version went by how things are now in 11 of 12. Wick 3.1 managed 3, and Claude Code with its own memory 9. On another 12, a version with one more line telling it to look got 12 of 12, against 1 and 4. Where nothing had changed, it was right in 6 of 6 both times, and it saved nothing without a yes.
+- **A busier folder.** With 20 newer, unrelated files in the folder, the version with the extra line still got 11 of 12.
+- **The third time.** It offered a faster way on 12 of 12 repeated jobs, and on 1 of 6 one-off jobs.
+- **Over 36 sessions** with one person it kept track on 33 of 35, against 35 of 35 for 3.1.
+
+**Known cost.** A small model (qwen2.5:7b) given the start text in its prompt answered more of the questions that have no answer: 7.3 points lower on Test 1 with the start text as shipped, and 3.7 lower with the facts alone (without the third-time line), in a run with the card to itself from start to finish. Claude Opus 5.5 stayed within the noise. The hook cannot tell which model is running, because Claude Code does not pass it the model. If you run a small local model inside Claude Code, take the start hook out of `.claude/settings.json`. The rules file alone, without the start text, is within the release rule on Claude Opus 5.5 in two runs (+1.3 and -2.3). On qwen2.5:7b, two runs with the card to itself from start to finish gave 0.0 and 0.0 [-1.7, 1.7].
+
+**Upgrading from v3.1.0.**
+- Copy in the new `CLAUDE.md` (or `WICK.md`), `.claude/commands/reflect.md`, `tools/` and `memory/catches.md`, and add the catches row from the new `memory/index.md` to yours.
+- For the start of a session, copy `.claude/settings.json` if your project has none. If it has one, add the `SessionStart` hook from ours to it.
 
 ## v3.1.0 (2026-12-04) — What is open, who it waits on, and the files you go by are always in view
 

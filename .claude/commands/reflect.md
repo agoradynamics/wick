@@ -38,6 +38,8 @@ Would the person be sorry to find it forgotten? If not, leave it off. Never add 
 
 Name who it waits on: the person by name, someone else, or Wick. Write it so it makes sense in a month, with its date if it has one. Close what was settled, even in passing. If a thing changed, close the old line with "changed" and open the new one. Never drop something that is still open to make the list shorter. When it passes twenty, read the person the lines with no date and nobody waiting, and ask which they want to let go. Close only those: `close <number> "let go: they said so"`.
 
+**Catches.** If this session had one (you brought up something useful they hadn't asked for, took back something you had said, found a problem outside what they pointed at, or lost something they had told you), name it in one line and ask whether it goes in their book: `node tools/wick-log.mjs catch "<what happened>" --kind recalled|took-back|found|lost`. Most sessions have none.
+
 **3. At most two more updates, and only if the session earned them.** Offer each in one line (which file, what entry) and write it after a yes: a decision with its reasons (`decisions.md`), a probability (`predictions.md`), a past decision whose outcome differed from what was expected (`failure-log.md`), a question the person wants followed up (`curiosity.md`), a lasting fact about who they are (`about-you.md`), something they taught you about their field (`domain-knowledge.md`). Most sessions earn none.
 
 Add entries; don't overwrite. Then ask if they want to add anything.

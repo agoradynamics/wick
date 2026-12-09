@@ -11,6 +11,9 @@
 //   node tools/wick-log.mjs open "<what>" --waits "<who>"                 one more thing that is still open (memory/open.md)
 //   node tools/wick-log.mjs close <number> "<how it ended>"               it is settled: the line moves to memory/closed.md
 //   node tools/wick-log.mjs pin <file> "<what it is>"                     a file to go by, loaded every session (memory/pinned.md)
+//   node tools/wick-log.mjs seen <number> "<what was found>"           it was checked again and is still open: the line says when
+//   node tools/wick-log.mjs catch "<what>" --kind recalled|took-back|found|lost   one line in memory/catches.md
+//   node tools/wick-log.mjs start                                         what to look at again, for the start of a session (a hook runs it)
 //   node tools/wick-log.mjs status                                        how many notes, how long, the newest date, what is open
 //   node tools/wick-log.mjs import [--dry]                                for a folder from before v3.0.0: one short note
 //                                                                         for each file in memory/sessions/
@@ -57,18 +60,20 @@ const dry = flag('--dry');
 const dateArg = opt('--date');
 const memArg = opt('--memory');
 const waits = opt('--waits');
+const kind = opt('--kind');
 if (memArg === '') die(2, `--memory needs a folder\n${usage}`);
 const MEM = memArg ? path.resolve(memArg) : BESIDE;
 const cmd = args.shift();
 const unknown = args.filter((a) => /^--[A-Za-z][\w-]*$/.test(a));
 if (unknown.length) die(2, `unknown flag: ${unknown.join(' ')}\n${usage}`);
-if (!['add', 'open', 'close', 'pin', 'status', 'import'].includes(cmd)) die(2, cmd ? `unknown command: ${cmd}\n${usage}` : usage);
-if (['status', 'import'].includes(cmd) && args.length) die(2, `${cmd} takes no text\n${usage}`);
+if (!['add', 'open', 'close', 'pin', 'seen', 'catch', 'start', 'status', 'import'].includes(cmd)) die(2, cmd ? `unknown command: ${cmd}\n${usage}` : usage);
+if (['start', 'status', 'import'].includes(cmd) && args.length) die(2, `${cmd} takes no text\n${usage}`);
 if (cmd !== 'add' && dateArg !== null) die(2, `--date belongs to add\n${usage}`);
 if (cmd === 'status' && dry) die(2, `--dry writes nothing, and neither does status\n${usage}`);
 if (waits !== null && cmd !== 'open') die(2, `--waits belongs to open\n${usage}`);
 
-const now = new Date();
+const now = process.env.WICK_NOW ? new Date(process.env.WICK_NOW) : new Date();   // WICK_NOW: tests only
+const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const wordCount = (s) => s.trim().split(/\s+/).filter(Boolean).length;
@@ -146,7 +151,7 @@ const sizeLine = (text) => {
 
 // ─── the open list and the pinned files ────────────────────────────────────────────────────────────────────────
 const say = dry ? ' --dry (nothing written)' : '';
-const HEADS = { open: 'What is still open, and who each thing waits on.', closed: 'Things that were on the open list, with how each one ended.', pinned: 'Files this person said to go by.' };
+const HEADS = { catches: 'One line for each time it kept track in a way worth keeping, and each time it lost something. The person decides what goes in.', open: 'What is still open, and who each thing waits on.', closed: 'Things that were on the open list, with how each one ended.', pinned: 'Files this person said to go by.' };
 const readMem = (name) => { const f = path.join(MEM, `${name}.md`); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : `# ${name[0].toUpperCase()}${name.slice(1)}\n\n*Updated: ${today} · first written ${today}*\n\n${HEADS[name]}\n`; };
 const ITEM = /^- \[(\d+)\] /;
 const items = (text) => text.split(/\r?\n/).filter((l) => ITEM.test(l));
@@ -165,7 +170,7 @@ if (cmd === 'open') {
   if (/^(you|me|i|us|we|user|the user|them)$/i.test(who)) die(1, `"${who}" could be either of you once it stands in a file. Write the person's name, "the person", or "Wick".`);
   const text = readMem('open'), all = [...items(text), ...items(readMem('closed'))].map((l) => Number(l.match(ITEM)[1]));
   const same = items(text).find((l) => l.toLowerCase().includes(`: ${what.toLowerCase()} · since`)); if (same) { console.log(`wick-log: already open\n\n    ${same}`); process.exit(0); }
-  const line = `- [${Math.max(0, ...all) + 1}] waits on ${who}: ${what} · since ${today}`;
+  const line = `- [${Math.max(0, ...all) + 1}] waits on ${who}: ${what} · since ${today} ${clock}`;
   writeMem('open', addLine(text, line));
   const n = items(text).length + 1; console.log(`wick-log${say}: ${n} open\n\n    ${line}`); if (n > LONG_OPEN) console.log(`\n  ${n} open. A long list stops being read. Are some of these settled? Close those. Then read the person the ones with no date and nobody waiting, and ask which to let go. Let go of none on your own.`);
   process.exit(0);
@@ -173,7 +178,7 @@ if (cmd === 'open') {
 if (cmd === 'close') {
   const [num, ...how] = args, text = readMem('open'), line = items(text).find((l) => l.match(ITEM)[1] === String(num).replace(/[[\]#]/g, ''));
   if (!line) die(1, `nothing open has the number ${num ?? '(none given)'}. Open now: ${items(text).map((l) => l.match(ITEM)[1]).join(', ') || 'nothing'}`);
-  const ended = oneLine(how.join(' '), 'say how it ended', 40), moved = `${line} · closed ${today}: ${ended}`;
+  const ended = oneLine(how.join(' '), 'say how it ended', 40), moved = `${line} · closed ${today} ${clock}: ${ended}`;
   // First into closed.md, then out of open.md: a crash in between leaves it in both, never in neither.
   writeMem('closed', addLine(readMem('closed'), moved));
   const eol = text.includes('\r\n') ? '\r\n' : '\n', left = text.split(/\r?\n/).filter((l) => l !== line).join(eol);
@@ -189,11 +194,61 @@ if (cmd === 'pin') {
   if (/\s/.test(rel)) die(1, 'the name has a space in it, and then Claude Code would not load it. Rename the file first.');
   const ref = `@${path.relative(MEM, full).replace(/\\/g, '/')}`, text = readMem('pinned');
   if (text.split(/\r?\n/).some((l) => l.startsWith(`- ${ref} `))) { console.log(`wick-log: ${rel} is already pinned`); process.exit(0); }
-  writeMem('pinned', addLine(text, `- ${ref} : ${about}`));
+  writeMem('pinned', addLine(text, `- ${ref} : ${about} · pinned ${today} ${clock}`));
   const kb = fs.statSync(full).size / 1024; console.log(`wick-log${say}: pinned ${rel}. It loads with every session from the next one on. Read it now for this one.${kb > 24 ? `\n  It is ${Math.round(kb)} KB, and all of it loads every time. Consider pinning a shorter one.` : ''}`);
   process.exit(0);
 }
 
+if (cmd === 'seen') {
+  const [num, ...found] = args, text = readMem('open'), line = items(text).find((l) => l.match(ITEM)[1] === String(num).replace(/[[\]#]/g, ''));
+  if (!line) die(1, `nothing open has the number ${num ?? '(none given)'}`);
+  const what = oneLine(found.join(' '), 'say what was found', 30), next = `${line.replace(/ · checked [^·]*$/, '')} · checked ${today} ${clock}: ${what}`;
+  writeMem('open', text.split(line).join(next)); console.log(`wick-log${say}: still open\n\n    ${next}`); process.exit(0);
+}
+if (cmd === 'catch') {
+  const KINDS = ['recalled', 'took-back', 'found', 'lost']; if (!KINDS.includes(kind)) die(2, `say which kind: --kind ${KINDS.join('|')}`);
+  const what = oneLine(args.join(' '), 'say what happened', 40), text = readMem('catches'), line = `- ${today} ${clock} · ${kind}: ${what}`;
+  writeMem('catches', addLine(text, line)); console.log(`wick-log${say}: in the book of catches\n\n    ${line}`); process.exit(0);
+}
+if (cmd === 'start') {
+  const DAY = 86400000, ago = (d) => Math.round((Date.parse(today) - Date.parse(d)) / DAY), days = (n) => (n === 1 ? '1 day' : `${n} days`);
+  const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const out = [`Wick, at the start of this session. Now: ${WEEK[now.getDay()]} ${today} ${clock}, by this computer's clock.`];
+  const open = items(readMem('open')).map((l) => {
+    const since = (l.match(/ · since (\d{4}-\d{2}-\d{2})/) || [])[1], seen = [...l.matchAll(/ · checked (\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]).at(-1);
+    return { n: (l.match(/^- \[(\d+)\]/) || [])[1], who: ((l.match(/ waits on ([^:]+):/) || [])[1] || 'someone').trim(), last: seen || since, seen };
+  }).filter((x) => x.last && ago(x.last) >= 1).sort((a, b) => a.last.localeCompare(b.last));
+  if (open.length) out.push('', `Still open, and nobody has looked again since: ${open.map((x) => `[${x.n}] waits on ${x.who}, ${days(ago(x.last))}${x.seen ? ' since the last check' : ''}`).join('; ')}.`);
+  const BLOCK = /\b((is|are|was|were|went|still|been|goes) down|closed|shut|broken|not working|(does|do|will|would|can)(n'?t| not) work|fails?|failing|refus\w*|unavailable|offline|out of (stock|order|office)|sold out|until further notice|away|ill|sick|on leave|locked|paused|blocked|back-?ordered|cancell?ed|delayed|on hold|suspended|not answering|unreliable)\b/i;
+  const ns = exists ? notes(before) : [], blocks = [];
+  ns.forEach((n, i) => {
+    const a = ago(n.date); if (!(a >= 1 && a <= 90)) return;
+    const body = before.slice(n.at, i + 1 < ns.length ? ns[i + 1].at : undefined);
+    for (const b of body.split(/\r?\n/).filter((x) => /^\s*- /.test(x) && !/^\s*- Gave\b/i.test(x) && BLOCK.test(x))) blocks.push({ date: n.date, topic: n.topic, line: b.replace(/^\s*- /, '').trim() });
+  });
+  const recent = blocks.slice(-4).reverse();
+  if (recent.length) {
+    out.push('', 'Notes that said something was down, closed, away or not working:');
+    for (const b of recent) out.push(`- ${b.date} (${days(ago(b.date))} ago), ${b.topic}: ${b.line.length > 200 ? `${b.line.slice(0, 197)}...` : b.line}`);
+  }
+  const oldest = [...open.map((x) => x.last), ...recent.map((b) => b.date)].sort()[0];
+  if (oldest) {
+    const ROOTDIR = path.resolve(MEM, '..'), SKIP = new Set(['memory', 'tools', 'output-styles', 'benchmark', 'hooks', 'operational', 'huggingface', 'node_modules', 'CLAUDE.md', 'AGENTS.md', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'GROWING-WICK.md', 'KNOWLEDGE.md', 'LICENSE', 'MEMORY-PROTOCOL.md', 'PORTABILITY.md', 'README.md', 'SECURITY.md', 'TRAINING-GUIDE.md', 'WICK-INTEGRATION.md', 'WICK.md', 'wick-meta.json', 'wick-refusals.jsonl', 'wick-training.jsonl']);
+    const since = new Date(`${oldest}T00:00:00`).getTime(), found = []; let seenCount = 0;
+    const walk = (dir, depth) => {
+      let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of list) {
+        if (++seenCount > 3000) return; if (e.name.startsWith('.') || (depth === 0 && SKIP.has(e.name)) || e.name === 'node_modules') continue;
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) { if (depth < 3) walk(f, depth + 1); } else { try { const m = fs.statSync(f).mtimeMs; if (m >= since) found.push({ f: path.relative(ROOTDIR, f).split(path.sep).join('/'), m }); } catch { /* unreadable */ } }
+      }
+    };
+    walk(ROOTDIR, 0); found.sort((a, b) => b.m - a.m);
+    if (found.length) { const d = (m) => { const t = new Date(m); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }; out.push('', `Files in this folder changed since ${oldest}, newest first: ${found.slice(0, 8).map((x) => `${x.f} (${d(x.m)})`).join(', ')}${found.length > 8 ? `, and ${found.length - 8} more` : ''}.`); }
+  }
+  if (ns.length >= 3) out.push('', 'When the log shows the same kind of job for the third time, do it, then offer once a way to make the next time easier: a small program, a template, a checklist, or a kept note.');
+  console.log(out.join('\n')); process.exit(0);
+}
 if (cmd === 'status') {
   const open = items(readMem('open')), pins = readMem('pinned').split(/\r?\n/).filter((l) => /^- @/.test(l)).length;
   if (open.length || pins) console.log(`wick-log: ${open.length} open, ${pins} pinned${open.length ? `\n${open.map((l) => `    ${l}`).join('\n')}` : ''}`);

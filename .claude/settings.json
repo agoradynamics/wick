@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/wick-log.mjs\" start",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

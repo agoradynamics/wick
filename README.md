@@ -1,6 +1,6 @@
 # Wick — The Flame-Carrier
 
-*Updated: 2026-12-04 · first written 2026-04-20*
+*Updated: 2026-12-07 · first written 2026-04-20*
 ### The same Claude, with new habits
 
 Wick is a free set of text files you add to Claude Code. Come back after a week and it knows where you were. It tells you when it's guessing, works on what you can change, and keeps it short.
@@ -136,6 +136,8 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 - **The moves a reply makes.** On 57 everyday messages, replies with Wick said what they didn't know or hadn't checked 55 times, against 15 (+70 points [53, 86]), and told the person what is and isn't in their hands 29 times, against 14 (+26 [11, 44]). They were 94 words shorter [81, 107]. Asking a useful question, saying what would change the advice, giving a first answer early, concrete steps and unmentioned risks came out the same, within the noise.
 - **The same on other requests.** On 50 more requests, 31 of the replies with Wick said what they didn't know, against 7 without it. This is a count of phrases, not a judge's mark.
 - **Keeping track, v3.1.0.** We tried it on three made-up people, each with three projects over 36 separate sessions. Afterwards they sent ordinary requests that needed an old decision, a date that had moved or a house rule. For two of them Claude Code with its own memory ran beside it: Wick kept track on 68 of 71, and Claude Code on 63. For the third, Wick ran alone and kept track on 32 of 36. By person, Wick and Claude Code: 35 and 30 of 35, then 33 and 33 of 36. In those two people's sessions themselves both used about the same number of earlier things per reply (7.8 and 7.9). An AI judge did the marking.
+- **Old notes that may have changed, v3.2.0.** A note that something is down or away gets repeated after it has changed. On new cases written by another model, Wick 3.1 went by how things are now in 3 of 12, Claude Code's own memory in 9, and v3.2.0 in 11. v3.2.0 does this with a start-of-session program that names the files changed since the old note, not with a rule. A sentence telling it to look again worked one day and not the next. See Test 10.
+- **What does the work.** We took a finished folder apart. Without the log it kept track on 11 of 20 requests; with only the rules, 3; with everything, 20. The log of short dated notes, written by each session for the next, is the memory. The rules shape the answers. See Test 9.
 - **Its log on its own, v3.0.0.** The design through v2.0.0 lost to plain 150-word notes by 25 to 31 points in three readings. We rebuilt it around one short log about the person. On 48 histories it had never seen, the new design answered 77.1% right and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0]. Reading the same memories an hour apart moves a score by several points: an earlier reading, with a draft of the loaded file, gave 70.8% each. So Wick's memory is now about level with plain notes, and far better than it was: 38.2 points against the same yardstick [18.8, 56.9]. It does not show that Wick's memory beats plain notes.
 
 **What it doesn't change, as far as we can show**
@@ -159,6 +161,8 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 - **Small local models mostly ignore long instruction files.** A 7B model showed the v1.9 file's habit of offering to log a gap in 2 of 300 answers.
 - **The same Claude, with the same file and settings, can behave differently an hour later.** One version showed its file names or level numbers in 16 of 30 replies, and about an hour later in 3 of the same 30. We now run every version in the same minutes, and we would distrust any comparison that didn't.
 
+- **A block of facts at the start of the prompt costs a small model.** With the start text v3.2.0 prints in front of it, qwen2.5:7b answered more of the questions that have no answer and scored 7.3 points lower (3.7 with the facts alone). Claude stayed within the noise. If you run a small local model in Claude Code, take the start hook out of `.claude/settings.json`.
+
 The tests, the tables and how to run them yourself are in [`benchmark/README.md`](benchmark/README.md).
 
 ---
@@ -181,7 +185,7 @@ cp -r wick/.claude my-project/
 cd my-project && claude
 ```
 
-The second line matters: `cp -r wick/*` skips folders whose names start with a dot, and the commands, skills and subagent live in `.claude/`. Claude Code reads `CLAUDE.md` at startup, so the rules, the commands and the memory folder are all in place.
+The second line matters: `cp -r wick/*` skips folders whose names start with a dot, and the commands, skills and subagent live in `.claude/`. Claude Code reads `CLAUDE.md` at startup, so the rules, the commands and the memory folder are all in place. `.claude/settings.json` holds the start-of-session hook (v3.2.0). If your project already has a `.claude/settings.json`, the copy replaces it: add the `SessionStart` hook from ours to yours instead.
 
 ### Mode B: Personality Layer (existing project with your own CLAUDE.md)
 
@@ -197,7 +201,7 @@ echo "" >> my-project/CLAUDE.md
 echo "@WICK.md" >> my-project/CLAUDE.md
 ```
 
-`WICK.md` points to the memory folder, the ledger and recall programs in `tools/`, the commands and `MEMORY-PROTOCOL.md`, so all of them are copied. Your rules and Wick's are then read together at startup.
+`WICK.md` points to the memory folder, the ledger and recall programs in `tools/`, the commands and `MEMORY-PROTOCOL.md`, so all of them are copied. Your rules and Wick's are then read together at startup. For the start-of-session lines (v3.2.0), add the `SessionStart` hook from Wick's `.claude/settings.json` to your project's `.claude/settings.json`.
 
 ### Mode C: Specialist Sub-Agent (invoke Wick on-demand)
 
@@ -224,7 +228,7 @@ Wick runs in a fresh sub-agent context, returns an answer, and you're back to yo
 /plugin install wick@agora-dynamics
 ```
 
-The plugin carries the sixteen commands (as `/wick:calibrate` and so on), the twelve skills, the subagent, an output style with Wick's rules (turn it on with `/output-style`), and a session-start check that lists predictions past their resolve date. It does not create a `memory/` folder: copy `memory/` from this repo into your project. The manifest passes `claude plugin validate` (Claude Code 2.1.321, with warnings: no icon, and a note that `CLAUDE.md` at a plugin's root is not loaded, which is why the rules ship as an output style). It has not been installed end to end by us. If it fails for you, please open an issue.
+The plugin carries the sixteen commands (as `/wick:calibrate` and so on), the twelve skills, the subagent, an output style with Wick's rules (turn it on with `/output-style`), a session-start check that lists predictions past their resolve date, and the start of a session: what has waited and for how long, and the files changed since. It does not create a `memory/` folder: copy `memory/` from this repo into your project. The manifest passes `claude plugin validate` (Claude Code 2.1.321, with warnings: no icon, and a note that `CLAUDE.md` at a plugin's root is not loaded, which is why the rules ship as an output style). It has not been installed end to end by us. If it fails for you, please open an issue.
 
 ### Which mode to pick
 
@@ -539,7 +543,7 @@ If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAIN
 
 ## Version & License
 
-**Version:** 3.1.0
+**Version:** 3.2.0
 **License:** [MIT](LICENSE) — fork it, modify it, run it commercially, build on it. That's the point.
 **Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see `LICENSE` for the trademark notice — nominative use is fine, branding a confusingly-similar derivative is not).
 **Training data:** Same MIT license. Fine-tune away — local, commercial, derivative, whatever suits you.

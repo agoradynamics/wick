@@ -14,6 +14,16 @@
               "--file",
               "${CLAUDE_PROJECT_DIR}/memory/predictions.md"
             ]
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/tools/wick-log.mjs",
+              "start",
+              "--memory",
+              "${CLAUDE_PROJECT_DIR}/memory"
+            ]
           }
         ]
       }

@@ -25,6 +25,7 @@ one line each (8 by default), and `--get <id>` reads only the ones you pick. An 
 - [open](open.md) — what is still open and who each thing waits on: promises, unanswered questions, things to book, buy, send or decide. Read every session (2026-12-03)
 - [pinned](pinned.md) — the files this person said to go by: house rules, handbooks, plans, reference documents. Read every session (2026-12-03)
 - [closed](closed.md) — what used to be open and how it ended (2026-12-03)
+- [catches](catches.md) — the book of catches: what was brought up unasked, taken back, found or lost, each after a yes. Not read at the start (2026-12-07)
 - [about-you](about-you.md) — who the human is: name, role, field, working style, preferences (2026-08-03)
 - [domain-knowledge](domain-knowledge.md) — field-specific knowledge Wick has learned in conversation (2026-08-03)
 - [decisions](decisions.md) — dated decision log: what we decided, why we decided it, the framework and tradeoffs behind each choice (2026-04-20)
