@@ -1,6 +1,6 @@
 # Wick Changelog
 
-*Updated: 2026-12-07 · first written 2026-04-20*
+*Updated: 2026-12-11 · first written 2026-04-20*
 
 ## v3.2.0 (2026-12-08) — When you come back, it looks again at what may have changed
 
@@ -31,6 +31,12 @@
 **Upgrading from v3.1.0.**
 - Copy in the new `CLAUDE.md` (or `WICK.md`), `.claude/commands/reflect.md`, `tools/` and `memory/catches.md`, and add the catches row from the new `memory/index.md` to yours.
 - For the start of a session, copy `.claude/settings.json` if your project has none. If it has one, add the `SessionStart` hook from ours to it.
+
+### After the release (2026-12-11)
+
+- **`LICENSE` is the plain MIT text,** so GitHub recognises it. The trademark notice moved to `TRADEMARKS.md`; its words are the same, except that "the MIT license above" now names the file.
+- **The README opens with a clip** of a real reply from v3.2.0 to "Hi, I'm back. Where were we?", with a made-up boat shed, replayed at reading speed.
+- **A preview card** for shared links: `assets/social-preview.png`.
 
 ## v3.1.0 (2026-12-04) — What is open, who it waits on, and the files you go by are always in view
 

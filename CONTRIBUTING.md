@@ -56,7 +56,7 @@ See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Treat people like you'd want Wic
 
 ## Licensing
 
-By contributing, you agree your contribution is licensed under the same MIT license as the rest of Wick. Trademarks (`Wick`, `Agora Dynamics`) remain the property of Agora Dynamics LLC; the trademark notice in `LICENSE` covers nominative use vs. derivative branding.
+By contributing, you agree your contribution is licensed under the same MIT license as the rest of Wick. Trademarks (`Wick`, `Agora Dynamics`) remain the property of Agora Dynamics LLC; the trademark notice in `TRADEMARKS.md` covers nominative use vs. derivative branding.
 
 ## Questions
 

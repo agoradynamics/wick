@@ -1,7 +1,9 @@
 # Wick — The Flame-Carrier
 
-*Updated: 2026-12-07 · first written 2026-04-20*
+*Updated: 2026-12-11 · first written 2026-04-20*
 ### The same Claude, with new habits
+
+![Sam comes back to a made-up boat shed after a week and types: Hi, I'm back. Where were we? Wick answers with what was settled last Friday, the 180 dollar mooring fee due by 1 January, and the blue kayak waiting on a yes from Ruth.](assets/wick-where-were-we.gif)
 
 Wick is a free set of text files you add to Claude Code. Come back after a week and it knows where you were. It tells you when it's guessing, works on what you can change, and keeps it short.
 
@@ -545,7 +547,7 @@ If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAIN
 
 **Version:** 3.2.0
 **License:** [MIT](LICENSE) — fork it, modify it, run it commercially, build on it. That's the point.
-**Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see `LICENSE` for the trademark notice — nominative use is fine, branding a confusingly-similar derivative is not).
+**Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see [`TRADEMARKS.md`](TRADEMARKS.md) — nominative use is fine, branding a confusingly-similar derivative is not).
 **Training data:** Same MIT license. Fine-tune away — local, commercial, derivative, whatever suits you.
 
 **Agora Dynamics LLC** | [agoradynamics.dev](https://agoradynamics.dev)
