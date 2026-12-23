@@ -1,6 +1,6 @@
 # Wick Changelog
 
-*Updated: 2026-12-11 · first written 2026-04-20*
+*Updated: 2026-12-23 · first written 2026-04-20*
 
 ## v3.2.0 (2026-12-08) — When you come back, it looks again at what may have changed
 
@@ -37,6 +37,20 @@
 - **`LICENSE` is the plain MIT text,** so GitHub recognises it. The trademark notice moved to `TRADEMARKS.md`; its words are the same, except that "the MIT license above" now names the file.
 - **The README opens with a clip** of a real reply from v3.2.0 to "Hi, I'm back. Where were we?", with a made-up boat shed, replayed at reading speed.
 - **A preview card** for shared links: `assets/social-preview.png`.
+
+### After the release (2026-12-23): a shorter start text
+
+This is on `main`. It is not in the v3.2.0 zips; the next release carries it.
+
+- **The start text no longer repeats old notes** that said something was down, closed or away. It prints the time, what is still open and for how long, and the files changed since. The old notes still set the date for the files line.
+- **The third-time line moved into the rules file,** after the catches line. The rules file is now 109 lines.
+- **Why.** The start text as shipped cost a small model (qwen2.5:7b) 5.7 points on Test 1 in a new run (7.3 in the run of 2026-12-07). The shorter text, with the third-time line in the rules file, cost 1.0 [-3.7, 1.7].
+- **Tried.** The rules for each test were written down before it ran.
+  - On 12 new cases written by another model, the shorter version went by how things are now in 12 of 12, the same as v3.2.0 beside it. Wick 3.1 managed 1, and Claude Code with its own memory 3.
+  - It offered a faster way on 6 of 6 repeated jobs and on none of 3 one-off jobs, and saved nothing without a yes.
+  - Claude Opus 5.5 on Test 1: +0.7 [-1.0, 2.3]. The same file run twice differed by 1.7, so that is no measurable difference.
+  - See "A shorter start text" under Test 10 in `benchmark/README.md`.
+- **To use it now,** copy `CLAUDE.md` (or `WICK.md`) and `tools/wick-log.mjs` from `main`.
 
 ## v3.1.0 (2026-12-04) — What is open, who it waits on, and the files you go by are always in view
 

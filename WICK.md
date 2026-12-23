@@ -83,6 +83,7 @@ Before you answer, ask what in them bears on this request, and use it without be
 - The open list is short: what someone said they would do and hasn't, an answer someone owes, and what you promised. Your suggestions and your doubts don't go on it. `node tools/wick-log.mjs open "<what>" --waits "<who>"`, and `close <number> "<how it ended>"` once it is settled.
 - Decisions go in `memory/decisions.md`, probabilities in `memory/predictions.md`, open questions in `memory/curiosity.md`.
 - Catches go in `memory/catches.md` after a yes: `node tools/wick-log.mjs catch "<what happened>" --kind recalled|took-back|found|lost`.
+- When the log shows the same kind of job for the third time, do it, then offer once a way to make the next time easier: a small program, a template, a checklist, or a kept note.
 - Read a file before changing it. Add entries; don't overwrite.
 - Date every entry. Keep the file's `*Updated:*` stamp and its row in `memory/index.md` current.
 - A fact that stopped being true is superseded, not deleted: `node tools/wick-supersede.mjs`.

@@ -639,6 +639,7 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 | Rounds 1 to 3 | 4 of 32 | 18 of 32 | 9 of 32 (start text that told it to look but named no files) |
 | Round 4 | 1 of 12 | 4 of 12 | 12 of 12 (names the changed files, plus a line telling it to look) |
 | Round 5 | 3 of 12 | 9 of 12 | **11 of 12 (v3.2.0: facts only)** |
+| Round 6 (2026-12-19) | 1 of 12 | 3 of 12 | **12 of 12 (the shorter start text, see below)**; v3.2.0 beside it: 12 of 12 |
 
 - **Where nothing had changed,** the start program was right in 6 of 6 in rounds 4 and 5, as was 3.1.
 - **Saving without a yes:** Claude Code's own memory saved something in 15 of 36 runs. The start program saved nothing; an earlier version that said "keep what you found" did so in 3 runs.
@@ -651,6 +652,24 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 - **What fixed it.** A sentence telling Wick to look again did not hold: 10 of 11 one day, 3 of 11 the next, with the same words and cases. A start program that told it what was old but named no files got 9 of 32; it searched its notes, not the folder. Naming the files that changed is what worked.
 
 **The cost on a small model.** We put the start text Wick would print for Maren, nine days on, after the rules file and ran Test 1 on qwen2.5:7b, with no other model on the card from start to finish (checked every 20 seconds). With the start text as shipped it scored 7.3 points lower [-10.7, -4.0] and answered 43% of the questions that have no answer, against 31% without it. With the facts alone, without the third-time line, it scored 3.7 lower [-6.7, -0.7]. Earlier runs, where another model was probably loaded during the run, gave 9 to 13 points and overstated it. Claude Opus 5.5 stayed within the noise (-1.3 to +0.0). Claude Code does not tell a start-of-session hook which model is running, so v3.2.0 cannot turn the start text off for a small model by itself.
+
+**A shorter start text (2026-12-17 to 12-19; on `main` since 2026-12-23).** We asked which part of the start text costs the small model. The rules were saved before each run. It is the same test on the same watched card, and each version is compared with the v3.2.0 rules file alone.
+
+| Start text | Points against the rules file alone |
+|---|---|
+| As shipped in v3.2.0 | -5.7 [-9.3, -2.3] |
+| Without the third-time line | -3.3 [-6.7, 0.0] |
+| The time, open items and changed files only | -1.7 [-4.7, 1.0] |
+| The same, after a line saying these are from earlier sessions | -1.3 [-4.3, 1.3] |
+| No start text, and the third-time line in the rules file | +1.0 [-0.7, 3.0] |
+| **The time, open items and changed files, with the third-time line in the rules file** (a run of its own) | **-1.0 [-3.7, 1.7]** |
+
+- **What costs.** The lines that repeat old notes, and the third-time line when it sits in the start text. With the text as shipped the small model answered 43% of the questions that have no answer; with the last row, 33%; with the rules file alone, 32%. In the rules file the third-time line cost nothing we could measure.
+- **The habits stayed.** Round 6 has 12 new cases and 9 jobs, written by Sonnet 5.5 after the rules were saved and not read by us before the runs. The shorter version went by how things are now in 12 of 12, and was right in 6 of 6 where nothing had changed. v3.2.0, run beside it, did the same. Wick 3.1 got 1 of 12 and Claude Code's own memory 3 of 12. That last column was 9 of 12 in round 5, so it moves a lot from round to round.
+- **Jobs that came back.** The shorter version offered a faster way on 6 of 6 (v3.2.0: 6 of 6; 3.1: 4 of 6) and on none of 3 one-off jobs. It saved nothing without a yes.
+- **The judge.** We marked 12 replies blind and agreed with the judge on 11. The one difference was a 3.1 reply to a repeated job, which the judge counted as an offer and we did not.
+- **Claude Opus 5.5 on Test 1.** +0.7 [-1.0, 2.3] against the rules file alone. The same file run twice differed by 1.7, so that is no measurable difference.
+- **Limits.** One small model, 300 questions, and one run of each version; the interval for the shorter version still reaches below -3. One round of 12 cases, written by a model.
 
 **Limits.** The people and cases are made up, and the folders hold little besides the case files. A real project folder with many changed files is harder: see the 20-file run. The scripts that ran Tests 9 and 10 are not in this repository yet.
 

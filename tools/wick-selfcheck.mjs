@@ -927,6 +927,9 @@ console.log('\n7. wick-log: notes are added, never lost');
   check('add: a note that names a document which is not pinned says so, and a pinned one does not', w1.code === 0 && /names house-rules\.md, and it is not pinned/.test(w1.out) && !/not pinned/.test(w2.out) && !/not pinned/.test(w3.out), w1.out + w2.out + w3.out);
   const was = JSON.stringify(snap(om)), no = [['open without who', ['open', 'x'], 2], ['waits on "you"', ['open', 'x', '--waits', 'you'], 1], ['close a number that is not open', ['close', '99', 'done'], 1], ['close without how it ended', ['close', '2'], 2], ['pin a missing file', ['pin', 'nope.md', 'x'], 1], ['pin a file outside the project', ['pin', '../../x.md', 'x'], 1], ['pin a name with a space', ['pin', 'two words.md', 'x'], 1], ['--dry', ['open', 'y', '--waits', 'z', '--dry'], 0], ['--waits on another command', ['add', 'x', 'y', '--waits', 'z'], 2]].map(([w, a, code]) => [w, code, G(a, om)]).filter(([, code, r]) => r.code !== code);
   check('open, close and pin refuse as documented, and a refusal changes nothing', !no.length && JSON.stringify(snap(om)) === was, no.map(([w, c, r]) => `${w}: exit ${r.code}, expected ${c}`).join('\n'));
+  const hall = G(['add', 'the hall', 'The hall is closed until further notice, so they meet at the chapel'], om), st2 = GE(['start'], om, { WICK_NOW: later });
+  const thirdLine = /^- When the log shows the same kind of job for the third time, /gm, rulesFile = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  check('start: an old note that something was closed is not repeated, and the third-time line is in the rules file, not the start text', hall.code === 0 && st2.code === 0 && /Files in this folder changed since /.test(st2.out) && !/closed until further notice|Notes that said|third time/.test(st2.out) && (rulesFile.match(thirdLine) || []).length === 1, hall.err + st2.err + st2.out);
 }
 
 if (!keep) fs.rmSync(TMP, { recursive: true, force: true });

@@ -226,11 +226,9 @@ if (cmd === 'start') {
     const body = before.slice(n.at, i + 1 < ns.length ? ns[i + 1].at : undefined);
     for (const b of body.split(/\r?\n/).filter((x) => /^\s*- /.test(x) && !/^\s*- Gave\b/i.test(x) && BLOCK.test(x))) blocks.push({ date: n.date, topic: n.topic, line: b.replace(/^\s*- /, '').trim() });
   });
+  // Old notes that said something was down, closed or away set the date for the files line below. They are not printed:
+  // the log is already in front of the model, and a small model answered better without the repeat (benchmark, Test 10).
   const recent = blocks.slice(-4).reverse();
-  if (recent.length) {
-    out.push('', 'Notes that said something was down, closed, away or not working:');
-    for (const b of recent) out.push(`- ${b.date} (${days(ago(b.date))} ago), ${b.topic}: ${b.line.length > 200 ? `${b.line.slice(0, 197)}...` : b.line}`);
-  }
   const oldest = [...open.map((x) => x.last), ...recent.map((b) => b.date)].sort()[0];
   if (oldest) {
     const ROOTDIR = path.resolve(MEM, '..'), SKIP = new Set(['memory', 'tools', 'output-styles', 'benchmark', 'hooks', 'operational', 'huggingface', 'node_modules', 'CLAUDE.md', 'AGENTS.md', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'GROWING-WICK.md', 'KNOWLEDGE.md', 'LICENSE', 'MEMORY-PROTOCOL.md', 'PORTABILITY.md', 'README.md', 'SECURITY.md', 'TRAINING-GUIDE.md', 'WICK-INTEGRATION.md', 'WICK.md', 'wick-meta.json', 'wick-refusals.jsonl', 'wick-training.jsonl']);
@@ -246,7 +244,6 @@ if (cmd === 'start') {
     walk(ROOTDIR, 0); found.sort((a, b) => b.m - a.m);
     if (found.length) { const d = (m) => { const t = new Date(m); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }; out.push('', `Files in this folder changed since ${oldest}, newest first: ${found.slice(0, 8).map((x) => `${x.f} (${d(x.m)})`).join(', ')}${found.length > 8 ? `, and ${found.length - 8} more` : ''}.`); }
   }
-  if (ns.length >= 3) out.push('', 'When the log shows the same kind of job for the third time, do it, then offer once a way to make the next time easier: a small program, a template, a checklist, or a kept note.');
   console.log(out.join('\n')); process.exit(0);
 }
 if (cmd === 'status') {
