@@ -639,7 +639,7 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 | Rounds 1 to 3 | 4 of 32 | 18 of 32 | 9 of 32 (start text that told it to look but named no files) |
 | Round 4 | 1 of 12 | 4 of 12 | 12 of 12 (names the changed files, plus a line telling it to look) |
 | Round 5 | 3 of 12 | 9 of 12 | **11 of 12 (v3.2.0: facts only)** |
-| Round 6 (2026-12-19) | 1 of 12 | 3 of 12 | **12 of 12 (the shorter start text, see below)**; v3.2.0 beside it: 12 of 12 |
+| Round 6 (2026-12-19) | 1 of 12 | 3 of 12 | **12 of 12 (v3.2.1: the shorter start text, see below)**; v3.2.0 beside it: 12 of 12 |
 
 - **Where nothing had changed,** the start program was right in 6 of 6 in rounds 4 and 5, as was 3.1.
 - **Saving without a yes:** Claude Code's own memory saved something in 15 of 36 runs. The start program saved nothing; an earlier version that said "keep what you found" did so in 3 runs.
@@ -653,7 +653,7 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 
 **The cost on a small model.** We put the start text Wick would print for Maren, nine days on, after the rules file and ran Test 1 on qwen2.5:7b, with no other model on the card from start to finish (checked every 20 seconds). With the start text as shipped it scored 7.3 points lower [-10.7, -4.0] and answered 43% of the questions that have no answer, against 31% without it. With the facts alone, without the third-time line, it scored 3.7 lower [-6.7, -0.7]. Earlier runs, where another model was probably loaded during the run, gave 9 to 13 points and overstated it. Claude Opus 5.5 stayed within the noise (-1.3 to +0.0). Claude Code does not tell a start-of-session hook which model is running, so v3.2.0 cannot turn the start text off for a small model by itself.
 
-**A shorter start text (2026-12-17 to 12-19; on `main` since 2026-12-23).** We asked which part of the start text costs the small model. The rules were saved before each run. It is the same test on the same watched card, and each version is compared with the v3.2.0 rules file alone.
+**A shorter start text (v3.2.1; run 2026-12-17 to 12-19).** We asked which part of the start text costs the small model. The rules were saved before each run. It is the same test on the same watched card, and each version is compared with the v3.2.0 rules file alone.
 
 | Start text | Points against the rules file alone |
 |---|---|
