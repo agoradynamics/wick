@@ -21,7 +21,7 @@ Whether a fuller memory makes Wick's advice better has not been measured. See [W
 ### Days 2-3: Real Conversations
 Have 2-3 substantive conversations. Use Wick for something you're actually working on, not test prompts. Ask for analysis, advice, or help thinking through a problem.
 
-When a session reaches a decision, a correction, a probability or something about your field, Wick should offer in one line to write it down. It writes only after a yes, and offers once per topic. Say yes when the entry is worth keeping.
+When a session reaches a decision, a probability or something about your field, Wick should offer in one line to write it down. It writes only after a yes, and offers once per topic. Say yes when the entry is worth keeping. A correction is different: when you correct Wick on something that holds for next time, it keeps that in `memory/log.md` at once and tells you. Say "drop it" if you don't want it kept.
 
 ### Days 4-5: Try the Commands
 - Try `/decide [something you're actually deciding]` and read the structured analysis.
@@ -38,7 +38,7 @@ When a session reaches a decision, a correction, a probability or something abou
 - [ ] `memory/decisions.md` has at least one dated entry
 - [ ] `node tools/wick-ledger.mjs list` shows at least one prediction with a probability and a resolve-by date
 - [ ] `memory/log.md` holds at least one note (`node tools/wick-log.mjs status`)
-- [ ] `memory/learning-journal.md` records at least one correction you made
+- [ ] `memory/log.md` holds at least one correction you made
 
 ---
 

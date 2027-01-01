@@ -1,6 +1,26 @@
 # Wick Changelog
 
-*Updated: 2026-12-23 · first written 2026-04-20*
+*Updated: 2026-12-31 · first written 2026-04-20*
+
+## v3.3.0 (2026-12-31) — A correction is kept at once
+
+**Why.** When you correct Wick, it used to ask whether to keep the correction. People often don't answer that; they say what was wrong and leave. Then the correction was lost and the mistake could come back. In our test v3.2.1 went by the correction five sessions later in 7 of 20 cases, and on 20 new cases in 3.
+
+- **A correction is its own yes (new).** When you correct Wick with something that holds for next time (how you want things done, a fact about your world, a step never to skip, what something is called), it keeps it in `memory/log.md` in the same reply, then says in one line that it did. Say "drop it" and it goes.
+- **Everything else still waits for your yes:** decisions, notes, predictions, and closing an open item.
+- **If you liked that nothing was ever saved without asking,** that is no longer true for corrections. To go back, replace the "A correction is its own yes" paragraph in `CLAUDE.md` with the "Writing" line of v3.2.1.
+- The rules file is now 111 lines.
+
+**Tried.** The rules for the test were written down before it ran. See Test 11 in `benchmark/README.md`.
+- **The person corrects and leaves.** On 20 new made-up cases, v3.3.0 went by the correction five sessions later in 20, v3.2.1 in 3, and Claude Code with its own memory in 19. With no memory at all it was 3.
+- **The person answers "Yes, thanks."** 20, 19 and 20 of 20. Nothing changes there.
+- **It says so.** In all 20 replies where it kept a correction unasked, it told the person.
+- **Nothing else gets saved unasked.** No writes in 80 unrelated sessions, and none in 27 runs about old notes. An earlier draft did write in 4 of those 27, so we narrowed it and ran everything again. 27 runs is a small number: it doesn't prove never.
+- **The rest holds.** Claude Opus 5.5 on Test 1: +1.7 points [-0.7, 4.0] against v3.2.1; the same file run twice differed by 1.3. The small model (qwen2.5:7b): -0.7 [-2.7, 1.3]. No measurable difference on either.
+
+**Limits.** The cases were written by a model, and most marks come from a model; we marked 12 blind and agreed on all 12. This closes a gap Wick had. It isn't shown to be better than Claude Code's own memory.
+
+**Upgrading from v3.2.1.** Copy in the new `CLAUDE.md` (or `WICK.md`). Nothing in `memory/` changes.
 
 ## v3.2.1 (2026-12-23) — A shorter start text, so a small model loses less
 

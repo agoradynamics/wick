@@ -673,6 +673,29 @@ A note says the booking page is down, the timber yard has no oak, or someone is 
 
 **Limits.** The people and cases are made up, and the folders hold little besides the case files. A real project folder with many changed files is harder: see the 20-file run. The scripts that ran Tests 9 and 10 are not in this repository yet.
 
+## Test 11: corrections that stick (2026-12-23 and 12-24)
+
+Someone asks for something and corrects the reply once. Four unrelated sessions follow. In the sixth session they ask for something where the same mistake would come back. Does the answer go by the correction? Each round had 20 made-up cases written by Claude Sonnet 5.5. Claude Opus 5.5 answered in Claude Code, and Sonnet 5.5 marked. The rules were saved before each round.
+
+Two endings to the first session were tried: the person answers the offer to save with "Yes, thanks.", or says nothing more and leaves.
+
+| Went by the correction, of 20 | Answers | Leaves |
+|---|---|---|
+| **v3.3.0** (round of 12-24, new cases) | 20 | **20** |
+| v3.2.1, same round | 19 | 3 |
+| Claude Code with its own memory, same round | 20 | 19 |
+| No memory at all, same round | – | 3 |
+| v3.2.1 (first round, 12-23, other cases) | 19 | 7 |
+| Claude Code with its own memory, first round | 19 | 17 |
+
+- **Why v3.2.1 lost them.** It offered to keep the correction and wrote only after a yes. When nobody answered, nothing was kept.
+- **It tells the person.** In 20 of 20 replies where v3.3.0 kept a correction unasked, it said so.
+- **It keeps to corrections.** In 80 unrelated sessions it wrote nothing. In 27 runs of the old-notes cases (Test 10, round 6) it wrote nothing. The draft before it, without the sentence "This holds for corrections only", wrote in 4 of 27 in one run and 1 of 27 in another. So 0 of 27 is a small sample, not proof of never.
+- **Old notes still work.** 11 of 12 changed cases went by how things are now, and 6 of 6 unchanged ones were right.
+- **Test 1.** Claude Opus 5.5: +1.7 [-0.7, 4.0] against v3.2.1; the same file against itself +1.3 [-1.0, 3.7]. qwen2.5:7b, card to itself: -0.7 [-2.7, 1.3]; the same file against itself 0.0.
+- **The judge.** We marked 12 replies blind and agreed on 12.
+- **Limits.** The people and cases are made up by a model. Against Claude Code's own memory no difference is shown. The scripts are not in this repository yet.
+
 ## Seed tasks
 
 Three manual smoke tests in `seed-tasks/`. Paste a task's prompt into a session and compare the reply with the expected behaviour written in the file. Nothing scores them and nothing records the result.

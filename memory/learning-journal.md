@@ -16,7 +16,7 @@ stopped being true.
 - [YYYY-MM-DD]
 
 ## Corrections Given
-<!-- These are the most valuable entries. When you correct Wick, it records the correction here so it doesn't make the same mistake twice. Date each one — a correction's age tells you whether the lesson stuck. -->
+<!-- These are the most valuable entries. Since v3.3.0 Wick keeps a new correction in log.md, which it reads at the start of every session; the ones you want to keep for good can be copied here. Date each one — a correction's age tells you whether the lesson stuck. -->
 - [YYYY-MM-DD]
 
 ## Preferences Discovered

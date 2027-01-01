@@ -44,11 +44,11 @@ The model underneath can change: the same files can be loaded by a hosted Claude
 | `KNOWLEDGE.md` | Framework library | On demand: the part a question needs | **Yes** — append your domain sections |
 | `memory/open.md` | What is still open, and who each thing waits on | Every session, whole | Wick adds and closes with `node tools/wick-log.mjs`, after a yes |
 | `memory/pinned.md` | The files you said to go by: house rules, a handbook, a plan | Every session, with every file it names | Wick adds with `node tools/wick-log.mjs pin` when you name a file. Delete a line to unpin |
-| `memory/log.md` | The running record: one short dated note per session, about the person | First, all of it | Wick adds with `node tools/wick-log.mjs` after your yes. Correct it by hand |
+| `memory/log.md` | The running record: one short dated note per session, about the person | First, all of it | Wick adds with `node tools/wick-log.mjs` after your yes. A correction you give goes in at once, and Wick says so. Correct it by hand |
 | `memory/index.md` | One-line map of the other memory files | After the log, when a question needs more | Yes — keep each row accurate |
 | `memory/about-you.md` | Who you are | When a question needs it | Yes — direct edits welcome |
 | `memory/decisions.md` | Decision log | On `/decide` | Wick writes after your yes |
-| `memory/learning-journal.md` | Corrections + preferences | On correction | Wick writes after your yes, you curate |
+| `memory/learning-journal.md` | Preferences and older corrections (new ones go in the log) | When a question needs it | Wick writes after your yes, you curate |
 | `memory/domain-knowledge.md` | Your field's jargon/rules | On `/learn` | Both — edit freely |
 | `memory/predictions.md` | Forecast ledger | On `/calibrate` | `node tools/wick-ledger.mjs add` writes it |
 | `memory/calibration.md` | Brier stats | On `/review` | `node tools/wick-ledger.mjs report --write` writes it |
@@ -86,14 +86,14 @@ Think of `memory/` as a **garden, not a filing cabinet**. It needs tending.
 
 ### The four lifecycle operations
 
-1. **Plant** (write) — Wick offers once per topic and writes only after your yes. Entries are added and dated, not overwritten.
+1. **Plant** (write) — Wick offers once per topic and writes only after your yes. The one exception is a correction: Wick keeps it at once and tells you. Entries are added and dated, not overwritten.
 2. **Water** (read) — Wick reads what is open, the pinned files and `memory/log.md` whole, then opens only the other files a question needs, or runs `node tools/wick-recall.mjs "<question>"` to be told which. She does not load the whole folder.
 3. **Prune** (edit) — once a month, open the files. Correct errors, mark facts that stopped being true as superseded (`node tools/wick-supersede.mjs`), and consolidate duplicates.
 4. **Transplant** (refactor) — when a memory file grows past about 250 lines, split it at a topical seam and give each part its own index row (`MEMORY-PROTOCOL.md` §13).
 
 ### When things go wrong
 
-- **Wick remembers something incorrectly:** open the file and fix it. If you tell her, she can offer to note the correction in `learning-journal.md`.
+- **Wick remembers something incorrectly:** open the file and fix it, or tell her: she keeps the correction in `memory/log.md` and says so.
 - **Wick forgot something:** the fact wasn't written, or she didn't open the file that holds it. Ask her which files she opened, and ask her to log the fact if it is missing.
 - **Memory contradicts itself:** decide which entry is current and mark the other superseded with `node tools/wick-supersede.mjs`. The `wick-consolidate-memory` skill lists conflicts and applies nothing without your yes.
 
@@ -118,7 +118,7 @@ Wick's tools make no outside network calls. The one that uses the network at all
 
 These are six of the sixteen commands in `.claude/commands/`.
 
-**Meta-tip:** the slash commands are *explicit triggers*. The loaded file also tells Wick to offer, in one line, to write something down when a session reaches a decision, a correction, a probability or something about your field. She offers once per topic and writes only after a yes. How often a model makes these offers varies; `benchmark/README.md` counts them for a few models on one test.
+**Meta-tip:** the slash commands are *explicit triggers*. The loaded file also tells Wick to offer, in one line, to write something down when a session reaches a decision, a probability or something about your field. She offers once per topic and writes only after a yes. A correction she keeps at once, and says so. How often a model makes these offers varies; `benchmark/README.md` counts them for a few models on one test.
 
 ---
 
@@ -417,7 +417,7 @@ First run: claude (if memory/about-you.md is empty, Wick asks three
 Daily:     use her; say yes to the offers worth keeping
 Weekly:    node tools/wick-ledger.mjs due, /review (Monday) and /reflect (Friday)
 Monthly:   prune memory/, consolidate duplicates
-Always:    correct Wick when she's wrong, and say yes when she offers to record it
+Always:    correct Wick when she's wrong; she keeps it and says so, and you can tell her to drop it
 ```
 
 ---

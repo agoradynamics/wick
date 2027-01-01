@@ -96,7 +96,7 @@ We chose this message because it shows the difference clearly. Not every pair do
 
 ## Five questions before every answer
 
-Claude reads one file of 107 lines at the start of every session. It asks for five checks, made silently:
+Claude reads one file of 111 lines at the start of every session. It asks for five checks, made silently:
 
 1. **Can this person change it?** If not, say so, and find the part they can.
 2. **Do I know this, or does it only sound true?**
@@ -139,6 +139,7 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 - **The same on other requests.** On 50 more requests, 31 of the replies with Wick said what they didn't know, against 7 without it. This is a count of phrases, not a judge's mark.
 - **Keeping track, v3.1.0.** We tried it on three made-up people, each with three projects over 36 separate sessions. Afterwards they sent ordinary requests that needed an old decision, a date that had moved or a house rule. For two of them Claude Code with its own memory ran beside it: Wick kept track on 68 of 71, and Claude Code on 63. For the third, Wick ran alone and kept track on 32 of 36. By person, Wick and Claude Code: 35 and 30 of 35, then 33 and 33 of 36. In those two people's sessions themselves both used about the same number of earlier things per reply (7.8 and 7.9). An AI judge did the marking.
 - **Old notes that may have changed, v3.2.0.** A note that something is down or away gets repeated after it has changed. On new cases written by another model, Wick 3.1 went by how things are now in 3 of 12, Claude Code's own memory in 9, and v3.2.0 in 11. v3.2.0 does this with a start-of-session program that names the files changed since the old note, not with a rule. A sentence telling it to look again worked one day and not the next. v3.2.1 shortened the start text so that it costs a small local model less; on 12 further cases it got 12 of 12, as did v3.2.0 beside it. See Test 10.
+- **Corrections that stick, v3.3.0.** Someone corrects a reply and simply leaves. Five sessions later the same mistake could come back. On 20 new made-up cases, v3.3.0 went by the correction in 20, v3.2.1 in 3, and Claude Code's own memory in 19. v3.2.1 asked first whether to keep it, and nobody answered. So this closes a gap Wick had; it isn't shown to be better than Claude Code's own memory. See Test 11.
 - **What does the work.** We took a finished folder apart. Without the log it kept track on 11 of 20 requests; with only the rules, 3; with everything, 20. The log of short dated notes, written by each session for the next, is the memory. The rules shape the answers. See Test 9.
 - **Its log on its own, v3.0.0.** The design through v2.0.0 lost to plain 150-word notes by 25 to 31 points in three readings. We rebuilt it around one short log about the person. On 48 histories it had never seen, the new design answered 77.1% right and plain notes 66.7%: a difference of +10.4 [-2.1, 25.0]. Reading the same memories an hour apart moves a score by several points: an earlier reading, with a draft of the loaded file, gave 70.8% each. So Wick's memory is now about level with plain notes, and far better than it was: 38.2 points against the same yardstick [18.8, 56.9]. It does not show that Wick's memory beats plain notes.
 
@@ -155,7 +156,7 @@ Most packages like this ship without numbers. Until v2.0.0 so did this one. Here
 
 **What we learned about the loaded file**
 
-- **It is 107 lines.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
+- **It is 111 lines.** Through v1.9.1 it was 349 lines and about 8,600 tokens.
 - **The old file made Claude worse at one thing it was written for.** On 200 public reading questions, half of which cannot be answered from the passage, Claude Opus 5.5 declined 45% of the unanswerable ones with no system prompt and 30% with the v1.9.0 file (strict scoring by a second model). With the v2.0.0 file: 50%. With one plain sentence telling it to say "I don't know": 63%.
 - **So the shorter file removed the harm. It did not beat one sentence.** If all you want is a model that declines when the text lacks the answer, one sentence does it.
 - **v3.0.0 ends with that sentence.** On 300 such questions, in the same minutes, Claude Opus 5.5 declined 49% of the unanswerable ones with the v3.0.0 file and 37% with v2.0.0's, and got as many of the answerable ones right. Another model graded this run than the one above, so compare only these two numbers with each other.
@@ -305,7 +306,7 @@ If you want only cross-tool instructions, an `AGENTS.md` alone is simpler. If yo
 
 | File | Purpose |
 |------|---------|
-| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 107 lines |
+| `CLAUDE.md` | The loaded file: the say-what-you-don't-know rule, five gates, voice, charter and memory rules. 111 lines |
 | `WICK.md` | The same text as `CLAUDE.md`, byte for byte, for Mode B. `tools/wick-mirror.mjs` writes it and CI checks it |
 | `AGENTS.md` | A short bridge for tools that read `AGENTS.md` (Codex reads it; others are listed under Portability). It points them to `WICK.md` and `memory/log.md` |
 | `KNOWLEDGE.md` | Framework library: philosophy, game theory, Bayes, Gigerenzer heuristics, decision science, biases, methodology, operationalized epistemic humility |
@@ -533,7 +534,7 @@ No. **Your predictions, your ledger, day one.** The memory files ship as empty t
 Yes. Use `/learn [topic]` to teach through conversation, edit `memory/domain-knowledge.md` directly, or add sections to `KNOWLEDGE.md`. See GROWING-WICK.md.
 
 **What if Wick gets something wrong?**
-Correct it. Tell Wick what was wrong and why. Wick offers to log the correction to `memory/learning-journal.md`; once saved, later sessions can read it when the index routes there.
+Correct it. Tell Wick what was wrong and how it should be. When that holds for next time, Wick keeps it in `memory/log.md` in the same reply and tells you, and later sessions read it at the start. Say "drop it" if you don't want it kept. It is the only thing Wick writes down without asking first.
 
 ---
 
@@ -545,7 +546,7 @@ If you want to run Wick offline on your own GPU, see **[TRAINING-GUIDE.md](TRAIN
 
 ## Version & License
 
-**Version:** 3.2.1
+**Version:** 3.3.0
 **License:** [MIT](LICENSE) — fork it, modify it, run it commercially, build on it. That's the point.
 **Trademarks:** "Wick" and "Agora Dynamics" are marks of Agora Dynamics LLC (see [`TRADEMARKS.md`](TRADEMARKS.md) — nominative use is fine, branding a confusingly-similar derivative is not).
 **Training data:** Same MIT license. Fine-tune away — local, commercial, derivative, whatever suits you.
